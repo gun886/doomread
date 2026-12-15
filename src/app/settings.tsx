@@ -1,29 +1,34 @@
 // 阅读设置：密度、皮肤、主题。暂存 localStorage，接入 IndexedDB 后迁移。
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { LangSetting } from '../i18n'
+import type { MessageKey } from '../i18n/zh-Hans'
 
 /** dim（暗蓝）只在“经典”皮肤下提供；切到其他皮肤时按深色显示 */
 export type Theme = 'light' | 'dark' | 'dim' | 'system'
-export type Skin = 'threads' | 'x'
+/** threads = 极简，x = 经典，weibo = 卡片（界面上不出现平台名称） */
+export type Skin = 'threads' | 'x' | 'weibo'
 
 export interface Settings {
   limit: number
   theme: Theme
   skin: Skin
-  /** 批注显示的昵称 */
+  /** 批注显示的昵称；空着时显示当前语言的“我” */
   nickname: string
+  /** 界面语言 */
+  lang: LangSetting
 }
 
-export const DENSITY_PRESETS = [
-  { label: '紧凑', value: 140 },
-  { label: '标准', value: 280 },
-  { label: '宽松', value: 500 },
-] as const
+export const DENSITY_PRESETS: readonly { label: MessageKey; value: number }[] = [
+  { label: 'densityCompact', value: 140 },
+  { label: 'densityStandard', value: 280 },
+  { label: 'densityRelaxed', value: 500 },
+]
 export const DENSITY_MIN = 100
 export const DENSITY_MAX = 800
 export const DENSITY_STEP = 20
 
-const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '我' }
+const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto' }
 const KEY = 'doomread:settings'
 
 function load(): Settings {

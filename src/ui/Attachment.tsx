@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { imageUrl, type LoadedBook } from '../app/library'
+import { useT } from '../i18n'
 import type { Attachment as Att, Block } from '../core/types'
 import { Avatar } from './Avatar'
 import { CloseIcon } from './icons'
@@ -50,6 +51,7 @@ export function Attachment({ att, lb, blockById, highlights }: Props) {
 
 function Images({ lb, blocks }: { lb: LoadedBook; blocks: (Block | undefined)[] }) {
   const [open, setOpen] = useState<string | null>(null)
+  const t = useT()
   const imgs = blocks.filter((b): b is Extract<Block, { type: 'image' }> => b?.type === 'image')
   return (
     <>
@@ -57,12 +59,12 @@ function Images({ lb, blocks }: { lb: LoadedBook; blocks: (Block | undefined)[] 
         {imgs.map((b) => {
           const url = imageUrl(lb, b.src)
           return url ? (
-            <button key={b.id} className="media-item" onClick={() => setOpen(url)} aria-label={b.alt ?? '查看图片'}>
+            <button key={b.id} className="media-item" onClick={() => setOpen(url)} aria-label={b.alt ?? t('viewImage')}>
               <img src={url} alt={b.alt ?? ''} loading="lazy" />
             </button>
           ) : (
             <div key={b.id} className="media-item media-missing">
-              图片无法显示{b.alt ? `：${b.alt}` : ''}
+              {t('imageMissing')}{b.alt ? ` · ${b.alt}` : ''}
             </div>
           )
         })}
@@ -78,6 +80,7 @@ function Images({ lb, blocks }: { lb: LoadedBook; blocks: (Block | undefined)[] 
 
 function TableCard({ rows }: { rows: string[][] }) {
   const [open, setOpen] = useState(false)
+  const t = useT()
   const table = (
     <table>
       <tbody>
@@ -95,7 +98,7 @@ function TableCard({ rows }: { rows: string[][] }) {
     <>
       <button className="card table-card" onClick={() => setOpen(true)}>
         <div className="table-preview">{table}</div>
-        <div className="table-hint">表格 · {rows.length} 行 · 点击查看</div>
+        <div className="table-hint">{t('tableHint', { n: rows.length })}</div>
       </button>
       {open && (
         <Overlay onClose={() => setOpen(false)}>
@@ -107,9 +110,10 @@ function TableCard({ rows }: { rows: string[][] }) {
 }
 
 export function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  const t = useT()
   return (
     <div className="overlay" onClick={onClose} role="dialog">
-      <button className="overlay-close icon-btn" onClick={onClose} aria-label="关闭">
+      <button className="overlay-close icon-btn" onClick={onClose} aria-label={t('close')}>
         <CloseIcon />
       </button>
       <div onClick={(e) => e.stopPropagation()}>{children}</div>

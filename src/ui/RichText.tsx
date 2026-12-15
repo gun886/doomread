@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react'
 import type { Block, Mark } from '../core/types'
+import { t } from '../i18n'
 
 /** 块内的高亮区间 */
 export interface LocalHighlight {
@@ -58,7 +59,7 @@ export function RichText({ block, start, end, noteNumbers, highlights = [], mark
       .filter((m) => m.at === p)
       .forEach((m, k) =>
         out.push(
-          <button key={`m${p}-${k}`} className="note-marker" data-skip onClick={m.onClick} aria-label="查看批注">
+          <button key={`m${p}-${k}`} className="note-marker" data-skip onClick={m.onClick} aria-label={t('viewNote')}>
             ✎
           </button>,
         ),

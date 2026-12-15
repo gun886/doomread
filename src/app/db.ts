@@ -3,6 +3,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { ReadingProgress, UserRecord } from '../core/anchor'
 import type { Book } from '../core/types'
+import { t } from '../i18n'
 
 /** 解析器版本：解析规则变化时加一，已存的书会用原文件重新解析 */
 export const PARSER_VERSION = 1
@@ -96,7 +97,7 @@ export async function exportBackup(): Promise<Backup> {
 /** 导入备份：按 ID 合并，较新的记录覆盖较旧的。返回本机没有的书 */
 export async function importBackup(data: unknown): Promise<{ records: number; missing: Backup['books'] }> {
   const b = data as Backup
-  if (b?.app !== 'doomread' || !Array.isArray(b.records)) throw new Error('不是有效的备份文件')
+  if (b?.app !== 'doomread' || !Array.isArray(b.records)) throw new Error(t('backupInvalid'))
   let count = 0
   await db.transaction('rw', [db.records, db.progress], async () => {
     for (const r of b.records) {

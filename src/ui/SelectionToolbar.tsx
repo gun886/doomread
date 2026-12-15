@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from 'react'
 import { useUserData } from '../app/userdata'
+import { useT } from '../i18n'
 import { useReader } from './reader'
 import { domPointToBlock } from './RichText'
 
@@ -15,6 +16,7 @@ interface Sel {
 export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null> }) {
   const { lb, compose } = useReader()
   const { add } = useUserData()
+  const t = useT()
   const [sel, setSel] = useState<Sel | null>(null)
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
           done()
         }}
       >
-        高亮
+        {t('actHighlight')}
       </button>
       <button
         onClick={() => {
@@ -71,7 +73,7 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
           done()
         }}
       >
-        批注
+        {t('actNote')}
       </button>
     </div>
   )

@@ -1,13 +1,14 @@
 import type { LoadedBook } from '../app/library'
+import { t } from '../i18n'
 import type { Block, Chapter } from '../core/types'
 
-/** 目录和顶栏里显示的章名：书自带目录条目 > 章标题 > 前言 / 第 n 章 */
+/** 目录和顶栏里显示的章名：书自带目录条目 > 章标题 > 前言 / 第 n 章（后两者随界面语言） */
 export function chapterLabel(lb: LoadedBook, i: number): string {
   const ch = lb.book.chapters[i]
   if (ch.label) return ch.label
   const title = ch.blocks.find((b) => b.id === ch.titleBlockId)
   if (title) return title.text.replace(/\n/g, ' · ')
-  return i === 0 ? '前言' : `第 ${i + 1} 章`
+  return i === 0 ? t('preface') : t('chapterN', { n: i + 1 })
 }
 
 export function blockMap(ch: Chapter): Map<string, Block> {

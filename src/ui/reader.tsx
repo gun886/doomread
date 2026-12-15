@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import type { LoadedBook } from '../app/library'
 import { useSettings } from '../app/settings'
 import { useBookRecords, useUserData } from '../app/userdata'
+import { useT } from '../i18n'
 import type { UserRecord } from '../core/anchor'
 import type { Post } from '../core/types'
 import { Overlay } from './Attachment'
@@ -72,6 +73,7 @@ function Composer({
   const { add, update } = useUserData()
   const [{ nickname }] = useSettings()
   const toast = useToast()
+  const t = useT()
   const editing = 'record' in target ? target.record : undefined
   const [text, setText] = useState(editing?.note ?? '')
   const quote = editing ? editing.quote.exact : lb.index.text.slice((target as { start: number }).start, (target as { end: number }).end)
@@ -81,20 +83,20 @@ function Composer({
     if (!note) return
     if (editing) await update(editing.id, { note })
     else await add(lb, 'note', (target as { start: number }).start, (target as { end: number }).end, note)
-    toast(editing ? '批注已更新' : '批注已保存')
+    toast(editing ? t('noteUpdated') : t('noteSaved'))
     onClose()
   }
 
   return (
     <Overlay onClose={onClose}>
-      <div className="composer" role="dialog" aria-label="批注">
+      <div className="composer" role="dialog" aria-label={t('actNote')}>
         <div className="composer-quote clamp-4">{quote}</div>
-        <div className="composer-who">{nickname || '我'}</div>
+        <div className="composer-who">{nickname || t('me')}</div>
         <textarea
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="写下批注…"
+          placeholder={t('notePlaceholder')}
           rows={4}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save()
@@ -102,10 +104,10 @@ function Composer({
         />
         <div className="composer-actions">
           <button className="chip" onClick={onClose}>
-            取消
+            {t('cancel')}
           </button>
           <button className="chip active" onClick={save} disabled={!text.trim()}>
-            {editing ? '更新' : '发布'}
+            {editing ? t('update') : t('publish')}
           </button>
         </div>
       </div>

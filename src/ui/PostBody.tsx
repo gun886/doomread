@@ -1,4 +1,5 @@
 import type { Block, Post, TextSegment } from '../core/types'
+import { t } from '../i18n'
 import { RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
 
 interface Props {
@@ -46,7 +47,7 @@ interface SegmentProps {
 function Segment({ block, seg, noteNumbers, continues, highlights, markers }: SegmentProps) {
   const [start, end] = trimRange(block.text, seg.start, seg.end)
   const tail = continues ? (
-    <span className="continues" data-skip aria-label="接下一条">
+    <span className="continues" data-skip aria-label={t('continues')}>
       …
     </span>
   ) : null

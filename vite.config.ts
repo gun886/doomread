@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => {
   const demo = loadEnv(mode, process.cwd()).VITE_DEMO === 'true'
   return {
+    // 部署到子路径（GitHub Pages 项目页是 /仓库名/）时由 BASE_PATH 指定；本地开发是根路径
+    base: process.env.BASE_PATH || '/',
     plugins: [
       react(),
       VitePWA({

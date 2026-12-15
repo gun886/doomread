@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { indexBook, type BookIndex } from '../core/anchor'
 import { chunkChapter } from '../core/chunker'
 import type { Book, ParsedBook, Post } from '../core/types'
+import { t } from '../i18n'
 import { db, deleteBook, PARSER_VERSION, requestPersistence, type BookRow } from './db'
 import { parseInWorker } from './parseClient'
 
@@ -29,10 +30,8 @@ interface LibraryState {
   loadSamples: () => Promise<void>
 }
 
-export const DEMO = import.meta.env.VITE_DEMO === 'true'
-export const SAMPLES = ['samples/kuangren-riji.md', 'samples/alice.epub']
-/** 展示版首次打开进入的示例书 */
-export const DEMO_SAMPLE = SAMPLES[0]
+const DEMO = import.meta.env.VITE_DEMO === 'true'
+const SAMPLES = ['samples/kuangren-riji.md', 'samples/alice.epub']
 /** 用户删掉的示例书，不再自动加回 */
 const HIDDEN_KEY = 'doomread:hiddenSamples'
 const hiddenSamples = (): string[] => {
@@ -55,7 +54,7 @@ const LibraryContext = createContext<LibraryState>({
 
 async function fetchSample(path: string): Promise<BookRow> {
   const res = await fetch(import.meta.env.BASE_URL + path)
-  if (!res.ok) throw new Error(`示例书加载失败：${path}`)
+  if (!res.ok) throw new Error(`${t('sampleFailed')}: ${path}`)
   return parseAndStore(path, await res.blob(), { sample: path })
 }
 
@@ -129,7 +128,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const importFile = useCallback(async (file: File): Promise<ImportResult> => {
     try {
-      if (/\.pdf$/i.test(file.name)) return { ok: false, error: 'PDF 导入还没有实现，目前支持 EPUB 和 Markdown' }
+      if (/\.pdf$/i.test(file.name)) return { ok: false, error: t('pdfNotYet') }
+      if (!/\.(epub|md|markdown)$/i.test(file.name)) return { ok: false, error: t('unsupportedFormat') }
       const row = await parseAndStore(file.name, file)
       const lb = await toLoaded(row)
       let existed = false
@@ -139,7 +139,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       })
       return { ok: true, bookId: lb.book.id, existed }
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      return { ok: false, error: t('parseFailed', { msg: err instanceof Error ? err.message : String(err) }) }
     }
   }, [])
 

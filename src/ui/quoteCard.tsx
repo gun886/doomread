@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Overlay } from './Attachment'
+import { t as translate, useT } from '../i18n'
 
 export interface QuoteCardInput {
   title: string
@@ -134,9 +135,9 @@ export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
   ctx.stroke()
   ctx.fillStyle = '#888'
   ctx.font = `28px ${FONT}`
-  ctx.fillText(fit(ctx, `摘自《${input.title}》 · ${input.chapter}`, maxW), PAD, fy + 56)
+  ctx.fillText(fit(ctx, translate('quoteFrom', { book: translate('bookTitle', { title: input.title }), chapter: input.chapter }), maxW), PAD, fy + 56)
 
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('生成图片失败'))), 'image/png'))
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(translate('quoteFailed')))), 'image/png'))
 }
 
 /** 单行放不下时截断加省略号 */
@@ -149,25 +150,26 @@ function fit(ctx: CanvasRenderingContext2D, s: string, max: number): string {
 
 export function QuoteCardModal({ blob, title, onClose }: { blob: Blob; title: string; onClose: () => void }) {
   const [url, setUrl] = useState<string>()
+  const t = useT()
   useEffect(() => {
     const u = URL.createObjectURL(blob)
     setUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [blob])
-  const file = new File([blob], `${title}-引用卡片.png`, { type: 'image/png' })
+  const file = new File([blob], `${title}-${t('quoteFileName')}.png`, { type: 'image/png' })
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
   return (
     <Overlay onClose={onClose}>
       <div className="quote-modal">
-        {url && <img src={url} alt="引用卡片预览" />}
+        {url && <img src={url} alt={t('quotePreview')} />}
         <div className="composer-actions">
           {canShare && (
             <button className="chip" onClick={() => navigator.share({ files: [file] }).catch(() => {})}>
-              分享
+              {t('share')}
             </button>
           )}
           <a className="chip active" href={url} download={file.name}>
-            下载图片
+            {t('downloadImage')}
           </a>
         </div>
       </div>

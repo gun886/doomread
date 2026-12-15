@@ -1,0 +1,402 @@
+/* “卡片”皮肤：仿微博的卡片式信息流。灰色页面底，每条帖子是一张白卡片；
+   章节详情里主帖是卡片，后面的回复排成评论区。
+   spec 里微博没有可靠的公开数值，这里所有数值都是凭印象的占位，统一标“待实测”。 */
+
+:root[data-skin='weibo'] {
+  --feed-width: 600px; /* 待实测 */
+  --page: #f2f2f2; /* 待实测 */
+  --bg: #ffffff;
+  --bg-translucent: rgba(255, 255, 255, 0.9);
+  --text: #333333; /* 待实测 */
+  --text2: #939393; /* 待实测 */
+  --divider: #f0f0f0; /* 待实测 */
+  --hover: rgba(0, 0, 0, 0.03);
+  --link: #eb7350; /* 待实测 */
+  --accent: #ff8200; /* 品牌橙，待实测 */
+  --like: #ff8200; /* 待实测 */
+  --icon: #939393; /* 待实测 */
+  --quote-bg: #f7f7f7; /* 待实测 */
+  --banner: #f5d6b8; /* 待实测 */
+  --card-radius: 6px; /* 待实测 */
+  --body-line: 23px; /* 待实测 */
+  background: var(--page);
+}
+
+:root[data-skin='weibo'][data-theme='dark'] {
+  --page: #121212; /* 待实测 */
+  --bg: #1e1e1e; /* 待实测 */
+  --bg-translucent: rgba(30, 30, 30, 0.9);
+  --text: #d8d8d8; /* 待实测 */
+  --text2: #7f7f7f; /* 待实测 */
+  --divider: #2b2b2b; /* 待实测 */
+  --hover: rgba(255, 255, 255, 0.04);
+  --icon: #7f7f7f;
+  --quote-bg: #262626; /* 待实测 */
+  --banner: #3a2e24; /* 待实测 */
+}
+
+[data-skin='weibo'] [data-cjk] {
+  --body-line: 24px; /* 待实测 */
+}
+
+/* ---------- 页面结构：灰底上的白色块 ---------- */
+
+[data-skin='weibo'] .home-tabs,
+[data-skin='weibo'] .import-row,
+[data-skin='weibo'] .following,
+[data-skin='weibo'] .profile-actions,
+[data-skin='weibo'] .notice,
+[data-skin='weibo'] .thread-end {
+  background: var(--bg);
+}
+
+[data-skin='weibo'] .home-tabs {
+  margin-bottom: 10px;
+  border-bottom: 0;
+}
+
+[data-skin='weibo'] .home-tab.active {
+  color: var(--accent);
+}
+
+[data-skin='weibo'] .home-tab.active span {
+  border-bottom-color: var(--accent);
+}
+
+[data-skin='weibo'] .following {
+  margin-top: 0;
+}
+
+[data-skin='weibo'] .profile-actions {
+  margin-bottom: 10px;
+}
+
+[data-skin='weibo'] .thread-end {
+  margin-top: 10px;
+  border-top: 0;
+}
+
+/* ---------- 帖子卡片 ---------- */
+
+[data-skin='weibo'] .post {
+  grid-template-columns: 52px 1fr; /* 头像 40 + 间距 12，待实测 */
+  margin-bottom: 10px;
+  padding: 16px 16px 0;
+  background: var(--bg);
+  border-radius: var(--card-radius);
+}
+
+[data-skin='weibo'] .feed > .post,
+[data-skin='weibo'] .home-feed .post {
+  border-bottom: 0;
+}
+
+/* 虚拟列表的每一项要把卡片的外边距算进高度 */
+[data-skin='weibo'] .thread > div {
+  display: flow-root;
+}
+
+[data-skin='weibo'] .post.selecting {
+  padding-bottom: 16px;
+}
+
+[data-skin='weibo'] .post-avatar .avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* 没有 thread 连线 */
+[data-skin='weibo'] .post.has-line .post-avatar::after {
+  display: none;
+}
+
+/* 头部：昵称一行，章节和进度在下一行 */
+[data-skin='weibo'] .post-head {
+  flex-wrap: wrap;
+  height: auto;
+  row-gap: 2px;
+  margin-bottom: 8px;
+}
+
+[data-skin='weibo'] .post-head .name {
+  flex: 0 1 auto;
+  max-width: calc(100% - 64px);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+[data-skin='weibo'] .post-head a.name:hover {
+  color: var(--accent);
+}
+
+[data-skin='weibo'] .post-head .menu-wrap,
+[data-skin='weibo'] .post-head .select-dot {
+  order: 2;
+  margin-left: auto;
+}
+
+[data-skin='weibo'] .post-head .stamp {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+  font-size: 12px;
+}
+
+[data-skin='weibo'] .post-text,
+[data-skin='weibo'] .post-title,
+[data-skin='weibo'] .quote-card {
+  line-height: var(--body-line);
+}
+
+[data-skin='weibo'] .post-index {
+  font-size: 12px;
+}
+
+/* ---------- 配图：单图限宽，多图方格 ---------- */
+
+[data-skin='weibo'] .media:not(.media-carousel) .media-item {
+  width: auto;
+  max-width: 70%;
+  border-radius: 4px;
+}
+
+[data-skin='weibo'] .media:not(.media-carousel) .media-item img {
+  width: auto;
+  max-width: 100%;
+  max-height: 360px;
+}
+
+[data-skin='weibo'] .media-carousel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  max-width: 390px;
+  margin-right: 0;
+  padding-right: 0;
+  overflow: visible;
+}
+
+/* 四张图排成 2×2 */
+[data-skin='weibo'] .media-carousel:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 260px;
+}
+
+[data-skin='weibo'] .media-carousel .media-item {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 2px;
+}
+
+[data-skin='weibo'] .media-carousel .media-item img {
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* ---------- 引用：灰底块，无边框 ---------- */
+
+[data-skin='weibo'] .card {
+  border-radius: 4px;
+}
+
+[data-skin='weibo'] .quote-card {
+  border: 0;
+  background: var(--quote-bg);
+}
+
+[data-skin='weibo'] .quote-head .name {
+  color: var(--link);
+}
+
+/* ---------- 互动栏：转发、评论、赞，三等分，横跨整张卡片 ---------- */
+
+[data-skin='weibo'] .actions {
+  margin: 12px -16px 0 -68px; /* 左边越过头像列和内边距 */
+  border-top: 1px solid var(--divider);
+}
+
+[data-skin='weibo'] .action {
+  position: relative;
+  flex: 1;
+  gap: 6px;
+  height: 40px;
+  border-radius: 0;
+  font-size: 13px;
+  color: var(--icon);
+}
+
+[data-skin='weibo'] .action svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-skin='weibo'] .action + .action::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: var(--divider);
+}
+
+[data-skin='weibo'] .action:hover {
+  color: var(--accent);
+  background: none;
+}
+
+[data-skin='weibo'] .act-like.on {
+  color: var(--like);
+}
+
+/* 互动栏后面的脚注、批注、回复数 */
+[data-skin='weibo'] .actions ~ * {
+  margin-bottom: 12px;
+}
+
+[data-skin='weibo'] .replies-toggle,
+[data-skin='weibo'] .reply-count {
+  color: var(--link);
+  font-size: 14px;
+}
+
+[data-skin='weibo'] .reply .name {
+  color: var(--link);
+  font-size: 14px;
+}
+
+/* ---------- 章节详情：回复排成评论区 ---------- */
+
+[data-skin='weibo'] .thread .kind-reply {
+  grid-template-columns: 42px 1fr; /* 头像 30 + 间距 12，待实测 */
+  margin-bottom: 0;
+  padding: 12px 16px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+/* 第一条回复前加“评论”标题 */
+[data-skin='weibo'] .thread .kind-reply[data-first-reply]::before {
+  content: attr(data-first-reply);
+  grid-column: 1 / -1;
+  margin: -12px -16px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+[data-skin='weibo'] .thread .kind-reply .post-avatar .avatar {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+[data-skin='weibo'] .thread .kind-reply .post-head {
+  margin-bottom: 4px;
+}
+
+[data-skin='weibo'] .thread .kind-reply .post-head .name {
+  font-size: 13px;
+  color: var(--link);
+}
+
+[data-skin='weibo'] .thread .kind-reply .post-text,
+[data-skin='weibo'] .thread .kind-reply .post-title {
+  font-size: 14px;
+}
+
+/* 评论的互动只留图标，靠右 */
+[data-skin='weibo'] .thread .kind-reply .actions {
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 2px 0 0;
+  border-top: 0;
+}
+
+[data-skin='weibo'] .thread .kind-reply .action {
+  flex: 0 0 auto;
+  height: 30px;
+  min-width: 30px;
+  padding: 6px;
+}
+
+[data-skin='weibo'] .thread .kind-reply .action + .action::before,
+[data-skin='weibo'] .thread .kind-reply .action-label {
+  display: none;
+}
+
+[data-skin='weibo'] .thread .kind-reply .actions ~ * {
+  margin-bottom: 8px;
+}
+
+[data-skin='weibo'] .section-post {
+  margin: 10px 0;
+  padding: 14px 16px;
+  border: 0;
+  background: var(--bg);
+}
+
+[data-skin='weibo'] .scene-break {
+  margin: 10px auto;
+}
+
+/* ---------- 主页头部：横幅 + 居中头像 ---------- */
+
+[data-skin='weibo'] .profile-x {
+  display: block;
+  padding: 0 0 16px;
+  background: var(--bg);
+  text-align: center;
+}
+
+[data-skin='weibo'] .profile-banner {
+  height: 160px; /* 待实测 */
+  background: var(--banner);
+}
+
+[data-skin='weibo'] .profile-avatar-x {
+  width: max-content;
+  margin: -50px auto 0;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+}
+
+[data-skin='weibo'] .profile-avatar-x .avatar {
+  width: 100px !important;
+  height: 100px !important;
+}
+
+[data-skin='weibo'] .profile-x .profile-text {
+  padding: 10px 24px 0;
+}
+
+[data-skin='weibo'] .profile-name {
+  font-size: 20px;
+}
+
+[data-skin='weibo'] .profile-handle,
+[data-skin='weibo'] .profile-joined {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+[data-skin='weibo'] .profile-bio {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+[data-skin='weibo'] .wide-btn {
+  border-color: var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+}
+
+[data-skin='weibo'] .profile-actions {
+  padding-top: 0;
+}
+
+/* 没有互动栏的卡片（置顶介绍帖、置顶目录）补上底部内边距 */
+[data-skin='weibo'] .post.pinned {
+  padding-bottom: 16px;
+}

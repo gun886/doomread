@@ -4,31 +4,42 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { exportBackup, importBackup } from '../app/db'
 import type { LoadedBook } from '../app/library'
 import { useUserData } from '../app/userdata'
-import { href } from '../app/router'
+import { goBack, href } from '../app/router'
 import { DENSITY_MAX, DENSITY_MIN, DENSITY_PRESETS, DENSITY_STEP, useSettings, type Skin, type Theme } from '../app/settings'
+import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
 import { BackIcon, CloseIcon, MenuIcon, SettingsIcon } from './icons'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
 
 export function TopBar({ title, back, onMenu }: { title: string; back?: string; onMenu?: () => void }) {
   const [open, setOpen] = useState(false)
+  const t = useT()
   return (
     <header className="topbar">
       <div className="topbar-side">
         {back && (
-          <a className="icon-btn" href={back} aria-label="返回">
+          // 有应用内的上一页就返回（保留首页的滚动位置）；直接打开的链接则去 back
+          <a
+            className="icon-btn"
+            href={back}
+            aria-label={t('back')}
+            onClick={(e) => {
+              e.preventDefault()
+              goBack(back)
+            }}
+          >
             <BackIcon />
           </a>
         )}
         {onMenu && (
-          <button className="icon-btn menu-btn" onClick={onMenu} aria-label="目录">
+          <button className="icon-btn menu-btn" onClick={onMenu} aria-label={t('toc')}>
             <MenuIcon />
           </button>
         )}
       </div>
       <div className="topbar-title">{title}</div>
       <div className="topbar-side right">
-        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="阅读设置" aria-expanded={open}>
+        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={t('settings')} aria-expanded={open}>
           <SettingsIcon />
         </button>
       </div>
@@ -37,89 +48,112 @@ export function TopBar({ title, back, onMenu }: { title: string; back?: string; 
   )
 }
 
+/** 首页的两个标签：推荐 / 关注 */
+export function HomeTabs({ active }: { active: 'home' | 'following' }) {
+  const t = useT()
+  return (
+    <nav className="home-tabs">
+      <a className={active === 'home' ? 'home-tab active' : 'home-tab'} href={href.home()} aria-current={active === 'home' ? 'page' : undefined}>
+        <span>{t('tabForYou')}</span>
+      </a>
+      <a className={active === 'following' ? 'home-tab active' : 'home-tab'} href={href.following()} aria-current={active === 'following' ? 'page' : undefined}>
+        <span>{t('tabFollowing')}</span>
+      </a>
+    </nav>
+  )
+}
+
+function Chips<V extends string>({ value, options, onChange }: { value: V; options: [V, string][]; onChange: (v: V) => void }) {
+  return (
+    <div className="presets">
+      {options.map(([v, l]) => (
+        <button key={v} className={value === v ? 'chip active' : 'chip'} aria-pressed={value === v} onClick={() => onChange(v)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function SettingsPanel({ onClose }: { onClose: () => void }) {
   const [settings, update] = useSettings()
+  const t = useT()
   // 拖动时只更新显示的数值，松手后才重新切分
   const [draft, setDraft] = useState(settings.limit)
   useEffect(() => setDraft(settings.limit), [settings.limit])
   const commit = () => draft !== settings.limit && update({ limit: draft })
 
+  // spec：界面上不出现平台名称
+  const skins: [Skin, MessageKey][] = [
+    ['threads', 'skinThreads'],
+    ['x', 'skinX'],
+    ['weibo', 'skinWeibo'],
+  ]
+  const themes: [Theme, MessageKey][] = [
+    ['light', 'themeLight'],
+    ['dark', 'themeDark'],
+    ...(settings.skin === 'x' ? [['dim', 'themeDim'] as [Theme, MessageKey]] : []),
+    ['system', 'themeSystem'],
+  ]
+  const langs: [LangSetting, string][] = [['auto', t('languageAuto')], ...LOCALES.map((l): [LangSetting, string] => [l.value, l.label])]
+
   return (
-    <div className="settings-panel" role="dialog" aria-label="阅读设置">
-      <div className="settings-row">
-        <div className="settings-label">
-          阅读密度 <span className="settings-value">每帖 {draft} 字</span>
-        </div>
-        <input
-          type="range"
-          min={DENSITY_MIN}
-          max={DENSITY_MAX}
-          step={DENSITY_STEP}
-          value={draft}
-          list="density-ticks"
-          onChange={(e) => setDraft(Number(e.target.value))}
-          onPointerUp={commit}
-          onKeyUp={commit}
-          onBlur={commit}
-        />
-        <datalist id="density-ticks">
-          {DENSITY_PRESETS.map((p) => (
-            <option key={p.value} value={p.value} />
-          ))}
-        </datalist>
-        <div className="presets">
-          {DENSITY_PRESETS.map((p) => (
-            <button
-              key={p.value}
-              className={settings.limit === p.value ? 'chip active' : 'chip'}
-              onClick={() => update({ limit: p.value })}
-            >
-              {p.label} {p.value}
-            </button>
-          ))}
-        </div>
+    <div className="settings-panel" role="dialog" aria-label={t('settings')}>
+      <div className="settings-head">
+        <div className="settings-title">{t('settings')}</div>
+        <button className="icon-btn settings-close" onClick={onClose} aria-label={t('close')}>
+          <CloseIcon />
+        </button>
       </div>
-      <div className="settings-row">
-        <div className="settings-label">皮肤</div>
-        <div className="presets">
-          {/* spec：界面上不出现平台名称 */}
-          {(
-            [
-              ['threads', '极简'],
-              ['x', '经典'],
-            ] as [Skin, string][]
-          ).map(([v, l]) => (
-            <button key={v} className={settings.skin === v ? 'chip active' : 'chip'} onClick={() => update({ skin: v })}>
-              {l}
-            </button>
-          ))}
+      <div className="settings-body">
+        <div className="settings-row">
+          <div className="settings-label">
+            {t('density')} <span className="settings-value">{t('densityValue', { n: draft })}</span>
+          </div>
+          <input
+            type="range"
+            min={DENSITY_MIN}
+            max={DENSITY_MAX}
+            step={DENSITY_STEP}
+            value={draft}
+            list="density-ticks"
+            aria-label={t('density')}
+            onChange={(e) => setDraft(Number(e.target.value))}
+            onPointerUp={commit}
+            onKeyUp={commit}
+            onBlur={commit}
+          />
+          <datalist id="density-ticks">
+            {DENSITY_PRESETS.map((p) => (
+              <option key={p.value} value={p.value} />
+            ))}
+          </datalist>
+          <div className="presets">
+            {DENSITY_PRESETS.map((p) => (
+              <button key={p.value} className={settings.limit === p.value ? 'chip active' : 'chip'} onClick={() => update({ limit: p.value })}>
+                {t(p.label)} {p.value}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="settings-row">
-        <div className="settings-label">主题</div>
-        <div className="presets">
-          {(
-            [
-              ['light', '浅色'],
-              ['dark', '深色'],
-              ...(settings.skin === 'x' ? [['dim', '暗蓝']] : []),
-              ['system', '跟随系统'],
-            ] as [Theme, string][]
-          ).map(([v, l]) => (
-            <button key={v} className={settings.theme === v ? 'chip active' : 'chip'} onClick={() => update({ theme: v })}>
-              {l}
-            </button>
-          ))}
+        <div className="settings-row">
+          <div className="settings-label">{t('skin')}</div>
+          <Chips value={settings.skin} options={skins.map(([v, k]) => [v, t(k)])} onChange={(skin) => update({ skin })} />
         </div>
+        <div className="settings-row">
+          <div className="settings-label">{t('theme')}</div>
+          <Chips value={settings.theme} options={themes.map(([v, k]) => [v, t(k)])} onChange={(theme) => update({ theme })} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-label">{t('language')}</div>
+          <Chips value={settings.lang} options={langs} onChange={(lang) => update({ lang })} />
+        </div>
+        <div className="settings-row">
+          <div className="settings-label">{t('nickname')}</div>
+          <input className="text-input" value={settings.nickname} maxLength={20} onChange={(e) => update({ nickname: e.target.value })} placeholder={t('me')} />
+        </div>
+        <BackupRow />
       </div>
-      <div className="settings-row">
-        <div className="settings-label">批注昵称</div>
-        <input className="text-input" value={settings.nickname} maxLength={20} onChange={(e) => update({ nickname: e.target.value })} placeholder="我" />
-      </div>
-      <BackupRow />
-      <button className="settings-close icon-btn" onClick={onClose} aria-label="关闭">
-        <CloseIcon />
-      </button>
     </div>
   )
 }
@@ -128,6 +162,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
 function BackupRow() {
   const { reload } = useUserData()
   const toast = useToast()
+  const t = useT()
   const input = useRef<HTMLInputElement>(null)
 
   const doExport = async () => {
@@ -135,7 +170,7 @@ function BackupRow() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `doomread-备份-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `doomread-backup-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -145,10 +180,10 @@ function BackupRow() {
     try {
       const res = await importBackup(JSON.parse(await file.text()))
       await reload()
-      const missing = res.missing.length ? `；其中 ${res.missing.length} 本书不在书架上，导入那本书后数据会自动出现` : ''
-      toast(`已导入 ${res.records} 条记录${missing}`)
+      const missing = res.missing.length ? t('backupMissing', { n: res.missing.length }) : ''
+      toast(t('backupImported', { n: res.records }) + missing)
     } catch (e) {
-      toast(e instanceof Error ? e.message : '导入失败')
+      toast(e instanceof SyntaxError ? t('backupInvalid') : e instanceof Error ? e.message : t('backupFailed'))
     } finally {
       if (input.current) input.current.value = ''
     }
@@ -156,13 +191,13 @@ function BackupRow() {
 
   return (
     <div className="settings-row">
-      <div className="settings-label">备份</div>
+      <div className="settings-label">{t('backup')}</div>
       <div className="presets">
         <button className="chip" onClick={doExport}>
-          导出备份
+          {t('backupExport')}
         </button>
         <button className="chip" onClick={() => input.current?.click()}>
-          导入备份
+          {t('backupImport')}
         </button>
         <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => doImport(e.target.files?.[0])} />
       </div>
@@ -172,6 +207,7 @@ function BackupRow() {
 
 /** 目录：桌面端常驻左栏，窄屏为侧滑抽屉 */
 export function TocNav({ lb, current, open, onClose }: { lb: LoadedBook; current?: number; open: boolean; onClose: () => void }) {
+  useT() // 章名里的“前言 / 第 n 章”随界面语言变化
   const list = (
     <nav className="toc">
       <a className="toc-book" href={href.profile(lb.book.id)} onClick={onClose}>
