@@ -1,0 +1,69 @@
+// 阅读设置：密度、皮肤、主题。暂存 localStorage，接入 IndexedDB 后迁移。
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+
+/** dim（暗蓝）只在“经典”皮肤下提供；切到其他皮肤时按深色显示 */
+export type Theme = 'light' | 'dark' | 'dim' | 'system'
+export type Skin = 'threads' | 'x'
+
+export interface Settings {
+  limit: number
+  theme: Theme
+  skin: Skin
+  /** 批注显示的昵称 */
+  nickname: string
+}
+
+export const DENSITY_PRESETS = [
+  { label: '紧凑', value: 140 },
+  { label: '标准', value: 280 },
+  { label: '宽松', value: 500 },
+] as const
+export const DENSITY_MIN = 100
+export const DENSITY_MAX = 800
+export const DENSITY_STEP = 20
+
+const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '我' }
+const KEY = 'doomread:settings'
+
+function load(): Settings {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return DEFAULTS
+  }
+}
+
+const SettingsContext = createContext<[Settings, (patch: Partial<Settings>) => void]>([DEFAULTS, () => {}])
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(load)
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(settings))
+  }, [settings])
+
+  // 主题：跟随系统时监听系统配色变化
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const { theme, skin } = settings
+      let applied: 'light' | 'dark' | 'dim' = theme === 'system' ? (mq.matches ? 'dark' : 'light') : theme
+      if (applied === 'dim' && skin !== 'x') applied = 'dark'
+      const root = document.documentElement
+      root.dataset.skin = skin
+      root.dataset.theme = applied
+      // 手机浏览器地址栏和安装后的标题栏跟着背景色走
+      const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
+      if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
+    }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [settings.theme, settings.skin])
+
+  const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))
+  return <SettingsContext.Provider value={[settings, update]}>{children}</SettingsContext.Provider>
+}
+
+export const useSettings = () => useContext(SettingsContext)

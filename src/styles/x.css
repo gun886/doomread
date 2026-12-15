@@ -1,0 +1,304 @@
+/* “经典”皮肤：按 X 的帖子样式还原。数值见 spec“组件规格对照”。
+   覆盖 threads.css 的默认值；标注“待实测”的数值需在浏览器里对照线上页面核对。 */
+
+:root[data-skin='x'] {
+  --feed-width: 600px;
+  --bg: #ffffff;
+  --bg-translucent: rgba(255, 255, 255, 0.85);
+  --text: #0f1419;
+  --text2: #536471;
+  --divider: #eff3f4;
+  --hover: rgba(15, 20, 25, 0.04);
+  --link: #1d9bf0;
+  --icon: #536471;
+  --like: #f91880;
+  --repost: #00ba7c;
+  --bookmark: #1d9bf0;
+  --card-radius: 16px;
+  --body-line: 1.3;
+  --thread-line: #cfd9de; /* 待实测 */
+  --banner: #cfd9de;
+}
+
+:root[data-skin='x'][data-theme='dark'] {
+  --bg: #000000;
+  --bg-translucent: rgba(0, 0, 0, 0.65);
+  --text: #e7e9ea;
+  --text2: #71767b;
+  --divider: #2f3336;
+  --hover: rgba(231, 233, 234, 0.06);
+  --icon: #71767b;
+  --thread-line: #333639; /* 待实测 */
+  --banner: #333639;
+}
+
+:root[data-skin='x'][data-theme='dim'] {
+  --bg: #15202b;
+  --bg-translucent: rgba(21, 32, 43, 0.85);
+  --text: #f7f9f9;
+  --text2: #8b98a5;
+  --divider: #38444d;
+  --hover: rgba(247, 249, 249, 0.05);
+  --icon: #8b98a5;
+  --thread-line: #425364; /* 待实测 */
+  --banner: #425364;
+}
+
+[data-skin='x'] [data-cjk] {
+  --body-line: 24px; /* 中文行高待用样张实测 */
+}
+
+/* ---------- 帖子 ---------- */
+
+[data-skin='x'] .post {
+  grid-template-columns: 52px 1fr; /* 头像 40 + 间距 12 */
+  padding: 12px 16px;
+}
+
+/* 互相连接的帖子之间不画分隔线，其余帖子之间画 1px 分隔线 */
+[data-skin='x'] .thread .post:not(.has-line) {
+  border-bottom: 1px solid var(--divider);
+}
+
+[data-skin='x'] .feed > .post {
+  border-bottom: 1px solid var(--divider);
+}
+
+[data-skin='x'] .post.has-line .post-avatar::after {
+  top: 44px;
+  bottom: -16px;
+  left: 19px;
+  background: var(--thread-line);
+}
+
+[data-skin='x'] .post-avatar .avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+[data-skin='x'] .post-head {
+  gap: 4px;
+  height: 20px;
+  margin-bottom: 2px;
+}
+
+[data-skin='x'] .post-head .name {
+  font-weight: 700;
+  flex: 0 1 auto;
+}
+
+[data-skin='x'] .handle-inline {
+  display: inline;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 时间戳与 handle 同行，以“·”分隔 */
+[data-skin='x'] .post-head .stamp {
+  margin-left: 0;
+  font-size: 15px;
+  color: var(--text2);
+}
+
+[data-skin='x'] .post-head .stamp::before {
+  content: '·';
+  margin-right: 4px;
+}
+
+[data-skin='x'] .post-head .stamp.pin::before {
+  content: none;
+}
+
+[data-skin='x'] .post-head .menu-wrap,
+[data-skin='x'] .post-head .select-dot {
+  margin-left: auto;
+}
+
+[data-skin='x'] .post-text,
+[data-skin='x'] .post-title,
+[data-skin='x'] .quote-card {
+  line-height: var(--body-line);
+}
+
+[data-skin='x'] .seg + .seg {
+  margin-top: 8px;
+}
+
+[data-skin='x'] .post-index {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+/* ---------- 配图：圆角 16 + 1px 边框；多图为网格 ---------- */
+
+[data-skin='x'] .media {
+  margin-top: 10px;
+}
+
+[data-skin='x'] .media-item {
+  border-radius: 16px;
+}
+
+[data-skin='x'] .media-carousel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-right: 0;
+  padding-right: 0;
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+}
+
+[data-skin='x'] .media-carousel .media-item {
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+}
+
+[data-skin='x'] .media-carousel .media-item img {
+  height: 100%;
+  max-height: 290px;
+  object-fit: cover;
+}
+
+/* 三张图：左边一张占两行 */
+[data-skin='x'] .media-carousel:has(> :nth-child(3):last-child) > :first-child {
+  grid-row: span 2;
+}
+
+[data-skin='x'] .media-carousel:has(> :nth-child(3):last-child) .media-item img {
+  max-height: 144px;
+}
+
+[data-skin='x'] .media-carousel:has(> :nth-child(3):last-child) > :first-child img {
+  max-height: 290px;
+}
+
+[data-skin='x'] .media-carousel:has(> :nth-child(4)) .media-item img {
+  max-height: 144px;
+}
+
+/* ---------- 引用卡片：1px 边框，圆角 16，内边距 12 ---------- */
+
+[data-skin='x'] .card {
+  border-radius: 16px;
+}
+
+[data-skin='x'] .quote-head .name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+[data-skin='x'] .quote-head .handle-inline {
+  font-size: 15px;
+}
+
+/* ---------- 互动栏：回复、转发、点赞、收藏、分享 ---------- */
+
+[data-skin='x'] .actions {
+  justify-content: space-between;
+  max-width: 425px;
+  margin: 10px 0 0 -8px;
+}
+
+[data-skin='x'] .action {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  color: var(--icon);
+}
+
+[data-skin='x'] .act-reply:hover {
+  color: var(--link);
+  background: rgba(29, 155, 240, 0.1);
+}
+
+[data-skin='x'] .act-repost:hover {
+  color: var(--repost);
+  background: rgba(0, 186, 124, 0.1);
+}
+
+[data-skin='x'] .act-like:hover,
+[data-skin='x'] .act-like.on {
+  color: var(--like);
+}
+
+[data-skin='x'] .act-like:hover {
+  background: rgba(249, 24, 128, 0.1);
+}
+
+[data-skin='x'] .act-bookmark:hover,
+[data-skin='x'] .act-bookmark.on,
+[data-skin='x'] .act-share:hover {
+  color: var(--bookmark);
+}
+
+[data-skin='x'] .act-bookmark:hover,
+[data-skin='x'] .act-share:hover {
+  background: rgba(29, 155, 240, 0.1);
+}
+
+[data-skin='x'] .replies-toggle,
+[data-skin='x'] .reply-count {
+  color: var(--link);
+}
+
+/* ---------- 主页头部：横幅 + 压在左下角的头像 ---------- */
+
+[data-skin='x'] .profile-x {
+  display: block;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--divider);
+}
+
+[data-skin='x'] .profile-banner {
+  height: 200px;
+  background: var(--banner);
+}
+
+[data-skin='x'] .profile-avatar-x {
+  margin: -67px 0 0 16px;
+  width: max-content;
+  border: 4px solid var(--bg);
+  border-radius: 50%;
+}
+
+[data-skin='x'] .profile-x .profile-text {
+  padding: 12px 16px 0;
+}
+
+[data-skin='x'] .profile-name {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+[data-skin='x'] .profile-handle {
+  color: var(--text2);
+}
+
+[data-skin='x'] .profile-actions {
+  padding-top: 16px;
+}
+
+[data-skin='x'] .wide-btn {
+  border-radius: 999px;
+}
+
+/* ---------- 其他 ---------- */
+
+[data-skin='x'] .section-post {
+  margin: 0;
+  padding: 16px;
+  border-top: 0;
+}
+
+[data-skin='x'] .chip.active {
+  background: var(--text);
+  border-color: var(--text);
+}

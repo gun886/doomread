@@ -1,0 +1,649 @@
+/* 阅读器自己的外围样式：顶栏、目录栏、设置面板、关注列表、弹层。
+   不在 1:1 还原范围内（见 spec“布局与适配”）。颜色变量由皮肤文件提供。 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--icon);
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+}
+
+/* ---------- 顶栏 ---------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 96px 1fr 96px;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px;
+  background: var(--bg-translucent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--divider);
+}
+
+.topbar-side {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar-side.right {
+  justify-content: flex-end;
+}
+
+.topbar-title {
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 设置面板 ---------- */
+
+.settings-panel {
+  position: absolute;
+  top: 60px;
+  right: 8px;
+  width: min(360px, calc(100vw - 16px));
+  padding: 20px 20px 16px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.settings-row + .settings-row {
+  margin-top: 18px;
+}
+
+.settings-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.settings-value {
+  font-weight: 400;
+  color: var(--text2);
+}
+
+.settings-panel input[type='range'] {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 6px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.chip.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.settings-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* ---------- 布局 ---------- */
+
+.layout {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 16px;
+}
+
+.feed {
+  width: var(--feed-width);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sidebar {
+  display: none;
+}
+
+/* 放得下目录栏 + 信息流时，目录栏常驻 */
+@media (min-width: 900px) {
+  .layout.with-sidebar .sidebar {
+    display: block;
+    position: sticky;
+    top: 56px;
+    flex: 0 0 240px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .menu-btn {
+    display: none !important;
+  }
+}
+
+/* 足够宽时，右侧留出与目录栏等宽的空白，让信息流居中（右侧栏第一版留空） */
+@media (min-width: 1200px) {
+  .layout.with-sidebar {
+    padding-right: 280px;
+  }
+}
+
+/* 窄于皮肤宽度：手机布局，信息流占满屏宽 */
+@media (max-width: 572px) {
+  .layout {
+    padding: 0;
+  }
+}
+
+.toc ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.toc-book {
+  display: block;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.toc-item {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text2);
+}
+
+.toc-item:hover {
+  background: var(--hover);
+}
+
+.toc-item.current {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--hover);
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(300px, 85vw);
+  padding: 16px 8px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* ---------- 关注列表 ---------- */
+
+.following {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.follow-row {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.follow-info {
+  min-width: 0;
+}
+
+.follow-info .name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.handle {
+  color: var(--text2);
+  font-size: 14px;
+}
+
+.bio {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text2);
+}
+
+.error {
+  color: var(--like);
+}
+
+/* ---------- 弹层 ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.overlay-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: #fff;
+}
+
+.overlay-img {
+  max-width: 100%;
+  max-height: calc(100vh - 48px);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.overlay-table {
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- 轻提示、菜单 ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  z-index: 50;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 15;
+  min-width: 160px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.menu button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.danger {
+  color: var(--like) !important;
+}
+
+.text-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+/* ---------- 关注列表：导入、进度、删除 ---------- */
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.import-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px dashed var(--divider);
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--text2);
+}
+
+.follow-item {
+  position: relative;
+}
+
+.follow-row {
+  padding-right: 52px;
+}
+
+.follow-menu {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+}
+
+.follow-progress {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--link);
+}
+
+/* ---------- 主页：继续阅读、失联提示 ---------- */
+
+.profile-actions {
+  padding: 0 16px 16px;
+}
+
+.wide-btn {
+  display: block;
+  padding: 9px 16px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notice {
+  margin: 0 16px 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--hover);
+  font-size: 13px;
+  color: var(--text2);
+}
+
+/* ---------- 选区工具栏、批注编辑框、引用卡片 ---------- */
+
+.sel-toolbar {
+  position: fixed;
+  z-index: 25;
+  display: flex;
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.sel-toolbar button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.composer {
+  width: min(520px, calc(100vw - 32px));
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.composer-quote {
+  padding-left: 12px;
+  border-left: 3px solid var(--divider);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text2);
+  white-space: pre-line;
+}
+
+.clamp-4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.composer-who {
+  margin: 16px 0 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.composer textarea {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quote-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.quote-modal img {
+  max-width: min(480px, calc(100vw - 48px));
+  max-height: calc(100vh - 140px);
+  border-radius: 12px;
+}
+
+.quote-modal .chip:not(.active) {
+  background: var(--bg);
+}
+
+.quote-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  font-size: 14px;
+}
+
+.quote-bar span {
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-btn {
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 新版本提示：在 toast 上方，不挡住底部的引用选择栏 */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.update-bar button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.update-go {
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.update-later {
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+}

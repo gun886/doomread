@@ -1,0 +1,530 @@
+/* “极简”皮肤：按 Threads 的帖子样式还原。数值见 spec“组件规格对照”。
+   标注“待实测”的数值是占位，开发前需在浏览器里对照线上页面核对。 */
+
+:root {
+  --feed-width: 540px;
+  --bg: #ffffff;
+  --bg-translucent: rgba(255, 255, 255, 0.85);
+  --text: #000000;
+  --text2: #999999;
+  --divider: #d5d5d5;
+  --hover: rgba(0, 0, 0, 0.04);
+  --link: #0095f6;
+  --like: #fa383e;
+  --icon: #000000;
+  --card-radius: 18px;
+  --body-line: 21px;
+}
+
+:root[data-theme='dark'] {
+  --bg: #101010;
+  --bg-translucent: rgba(16, 16, 16, 0.85);
+  --text: #f3f5f7; /* 待实测 */
+  --text2: #777777; /* 待实测 */
+  --divider: #323232; /* 待实测 */
+  --hover: rgba(255, 255, 255, 0.06);
+  --icon: #f3f5f7; /* 待实测 */
+}
+
+/* 中文正文行高：spec 要求用中文样张实测后再定，这里先放宽到 24px */
+[data-cjk] {
+  --body-line: 24px;
+}
+
+/* ---------- 帖子 ---------- */
+
+.post {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr; /* 头像列宽 48，头像 36 */
+  padding: 16px 16px 15px;
+}
+
+.feed > .post,
+.feed > .profile,
+.feed > .pinned {
+  border-bottom: 1px solid var(--divider);
+}
+
+.post-avatar {
+  position: relative;
+}
+
+.avatar {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--hover);
+}
+
+.avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* thread 连线：从头像下方连到下一条帖子的头像 */
+.post.has-line .post-avatar::after {
+  content: '';
+  position: absolute;
+  top: 44px;
+  bottom: -20px;
+  left: 17px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--divider);
+}
+
+.post-main {
+  min-width: 0;
+}
+
+.post-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 21px;
+  margin-bottom: 2px;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stamp {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text2);
+}
+
+.handle-inline {
+  display: none;
+}
+
+.stamp.pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.post-head .more {
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  color: var(--text2);
+}
+
+.post-content.clickable {
+  cursor: pointer;
+}
+
+.post-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: var(--body-line);
+  white-space: pre-line;
+}
+
+.post-text {
+  font-size: 15px;
+  line-height: var(--body-line);
+  overflow-wrap: break-word;
+}
+
+.seg {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.seg + .seg {
+  margin-top: 10px; /* 合并的段落之间保留分段 */
+}
+
+.seg-poem {
+  font-style: normal;
+}
+
+.seg-list {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.seg-caption {
+  color: var(--text2);
+}
+
+.continues {
+  color: var(--text2);
+}
+
+.noteref {
+  font-size: 11px;
+  line-height: 0;
+  color: var(--link);
+  margin-left: 1px;
+}
+
+.post-text a {
+  color: var(--link);
+}
+
+.inner-link {
+  text-decoration: underline;
+  text-decoration-color: var(--divider);
+}
+
+.post-text code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+.post-index {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* ---------- 附件 ---------- */
+
+.media {
+  margin-top: 10px;
+}
+
+.media-item {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--divider);
+  background: #fff; /* 黑白插图在深色模式下保留白底 */
+}
+
+.media-item img {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+}
+
+/* 多图：横向轮播 */
+.media-carousel {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin-right: -16px;
+  padding-right: 16px;
+}
+
+.media-carousel .media-item {
+  flex: 0 0 75%;
+  scroll-snap-align: start;
+}
+
+.media-missing {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--divider);
+  border-radius: var(--card-radius);
+  text-align: left;
+}
+
+.quote-card {
+  padding: 12px;
+  font-size: 15px;
+  line-height: var(--body-line);
+}
+
+.quote-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.quote-head .name {
+  font-size: 13px;
+}
+
+.code-card {
+  padding: 12px;
+  overflow-x: auto;
+  max-height: 360px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-preview {
+  max-height: 140px;
+  overflow: hidden;
+  padding: 12px;
+  font-size: 13px;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.table-hint {
+  padding: 8px 12px;
+  border-top: 1px solid var(--divider);
+  font-size: 13px;
+  color: var(--text2);
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td {
+  padding: 4px 10px 4px 0;
+  vertical-align: top;
+}
+
+/* ---------- 互动栏：点赞、回复、转发、分享 ---------- */
+
+.actions {
+  display: flex;
+  margin: 6px 0 0 -8px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-width: 36px;
+  padding: 8px;
+  border-radius: 999px;
+  color: var(--icon);
+}
+
+.action:hover {
+  background: var(--hover);
+}
+
+/* ---------- 回复（脚注） ---------- */
+
+.replies-toggle,
+.reply-count {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--text2);
+}
+
+.replies {
+  margin-top: 8px;
+}
+
+.reply {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  padding-top: 8px;
+  font-size: 15px;
+  line-height: var(--body-line);
+}
+
+.reply-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+/* ---------- 小节分隔帖、场景分隔线、章末 ---------- */
+
+.section-post {
+  margin: 8px 16px;
+  padding: 14px 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: pre-line;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+
+.scene-break {
+  width: 64px;
+  margin: 8px auto;
+  border: 0;
+  border-top: 1px solid var(--divider);
+}
+
+.thread-end {
+  padding: 24px 16px 64px;
+  border-top: 1px solid var(--divider);
+  text-align: center;
+}
+
+.next-chapter {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.the-end {
+  color: var(--text2);
+}
+
+/* ---------- 主页头部 ---------- */
+
+.profile {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 16px;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.profile-handle {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.profile-bio {
+  margin: 12px 0 0;
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.profile-joined {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--text2);
+}
+
+.pinned-toc {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  font-size: 15px;
+  line-height: 26px;
+}
+
+.pinned-toc a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 高亮、批注、书签、多选 ---------- */
+
+:root {
+  --hl: rgba(255, 210, 0, 0.38);
+}
+
+:root[data-theme='dark'] {
+  --hl: rgba(255, 210, 0, 0.3);
+}
+
+mark {
+  color: inherit;
+  background: none;
+}
+
+mark.hl {
+  background: var(--hl);
+  border-radius: 2px;
+}
+
+mark.hl-note {
+  text-decoration: underline;
+  text-decoration-color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.note-marker {
+  margin: 0 2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--link);
+  vertical-align: 1px;
+}
+
+.note-marker:hover {
+  background: var(--hover);
+}
+
+.act-like.on {
+  color: var(--like);
+}
+
+.bookmarked {
+  flex: none;
+  fill: currentColor;
+  color: var(--text2);
+}
+
+.note-text {
+  white-space: pre-wrap;
+}
+
+.note-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.note-actions button {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.note-actions button:hover {
+  color: var(--text);
+}
+
+.post.selecting {
+  cursor: pointer;
+}
+
+.post.selected {
+  background: var(--hover);
+}
+
+.select-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--divider);
+  border-radius: 50%;
+}
+
+.select-dot.on {
+  border-color: var(--text);
+  background: var(--text);
+  box-shadow: inset 0 0 0 3px var(--bg);
+}

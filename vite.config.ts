@@ -1,0 +1,56 @@
+import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// https://vite.dev/config/
+export default defineConfig(({ mode }) => {
+  const demo = loadEnv(mode, process.cwd()).VITE_DEMO === 'true'
+  return {
+    plugins: [
+      react(),
+      VitePWA({
+        // 有新版本时提示，由用户决定何时刷新，避免读到一半页面被重载
+        registerType: 'prompt',
+        // 图标已在 globPatterns 里，不再重复加入预缓存
+        includeManifestIcons: false,
+        manifest: {
+          name: 'doomread',
+          short_name: 'doomread',
+          description: '把书排成信息流来读',
+          lang: 'zh-CN',
+          start_url: '.',
+          scope: '.',
+          display: 'standalone',
+          background_color: '#ffffff',
+          theme_color: '#101010',
+          icons: [
+            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          // 展示版预缓存示例书，离线打开也能直接读；个人版按需缓存
+          globPatterns: ['**/*.{js,css,html,svg,png,webp}', ...(demo ? ['samples/*'] : [])],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          runtimeCaching: demo
+            ? []
+            : [{ urlPattern: /\/samples\//, handler: 'CacheFirst', options: { cacheName: 'samples' } }],
+        },
+      }),
+    ],
+    resolve: {
+      alias: [
+        {
+          // 浏览器版靠 document 解码 HTML 实体，Web Worker 里没有 document，固定用纯 JS 版
+          find: /^decode-named-character-reference$/,
+          replacement: fileURLToPath(new URL('./node_modules/decode-named-character-reference/index.js', import.meta.url)),
+        },
+      ],
+    },
+    worker: {
+      format: 'es',
+    },
+  }
+})
