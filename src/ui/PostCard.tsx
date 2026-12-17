@@ -1,9 +1,10 @@
 // 帖子卡片，三种皮肤共用结构，样式由 CSS 区分。见 spec“帖子元数据槽位”“用户数据与锚定”“UI 设计规范”。
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { href } from '../app/router'
 import { useSettings, type Skin } from '../app/settings'
 import { useUserData } from '../app/userdata'
+import { getTranslation, needsTranslation } from '../app/translate'
 import { overlaps, postProgress, postRange, recordRange, type UserRecord } from '../core/anchor'
 import type { Block, Post } from '../core/types'
 import { Attachment } from './Attachment'
@@ -27,12 +28,14 @@ interface Props {
   footer?: ReactNode
   /** 头像和书名链接到书的主页（首页推荐里用） */
   linkProfile?: boolean
+  /** 是否在这条帖子后紧跟中文译文帖子（目录式列表里关掉） */
+  bilingual?: boolean
 }
 
-export function PostCard({ post, postIndex, blockById, threadLine, onOpen, footer, linkProfile }: Props) {
+export function PostCard({ post, postIndex, blockById, threadLine, onOpen, footer, linkProfile, bilingual = true }: Props) {
   const { lb, records, jumpTo, startQuote, quote, compose } = useReader()
   const { add, remove } = useUserData()
-  const [{ skin }] = useSettings()
+  const [{ skin, bilingual: bilingualOn, translateEmail }] = useSettings()
   const toast = useToast()
   const t = useT()
   const [menu, setMenu] = useState(false)
@@ -246,7 +249,97 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
           {footer}
         </div>
       </article>
+      {bilingual && bilingualOn && !selecting && (
+        <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} onOpen={onOpen} />
+      )}
     </>
+  )
+}
+
+/** 中英对照：紧跟原文帖子的中文译文帖子。联网生成一次后缓存到本地，离线可读 */
+function TranslationPost({
+  post,
+  blockById,
+  title,
+  email,
+  onOpen,
+}: {
+  post: Post
+  blockById: Map<string, Block>
+  title?: Block
+  email: string
+  onOpen?: () => void
+}) {
+  const { lb } = useReader()
+  const t = useT()
+  const source = useMemo(() => postPlainText(post, blockById, title), [post, blockById, title])
+  const show = post.segments.length > 0 && needsTranslation(source)
+  const [state, setState] = useState<{ kind: 'idle' | 'done' | 'error'; text?: string }>({ kind: 'idle' })
+  const [attempt, setAttempt] = useState(0)
+  const ref = useRef<HTMLElement>(null)
+  const [near, setNear] = useState(false)
+
+  // 滚到附近才开始翻译，避免一打开就把整屏片段全发出去耗额度
+  useEffect(() => {
+    const el = ref.current
+    if (!el || near) return
+    const io = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setNear(true),
+      { rootMargin: '600px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [near])
+
+  useEffect(() => {
+    if (!show || !near) return
+    let alive = true
+    getTranslation(lb.book.id, source, email).then(
+      (text) => alive && setState({ kind: 'done', text }),
+      () => alive && setState({ kind: 'error' }),
+    )
+    return () => {
+      alive = false
+    }
+    // email 只影响新生成时的额度，不因改邮箱重译
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, near, source, lb.book.id, attempt])
+
+  if (!show) return null
+  return (
+    <article ref={ref} className="post translation-post" aria-label={t('translation')}>
+      <div className="post-avatar">
+        <Avatar lb={lb} size={36} />
+      </div>
+      <div className="post-main">
+        <header className="post-head">
+          <span className="name">{lb.book.meta.title}</span>
+          <span className="translation-badge">{t('translation')}</span>
+          <time className="stamp">{t('stamp', { n: post.chapter + 1, pct: Math.floor(postProgress(post, lb.index) * 100) })}</time>
+        </header>
+        <div className={onOpen ? 'post-content clickable' : 'post-content'} onClick={onOpen} lang="zh-CN">
+          {state.kind === 'done' ? (
+            state.text!.split(/\n{2,}/).map((para, i) => (
+              <p key={i} className="seg">
+                {para}
+              </p>
+            ))
+          ) : state.kind === 'error' ? (
+            <p className="seg translation-status">
+              {t('translationFailed')}{' '}
+              <button className="link-btn" onClick={() => setAttempt((a) => a + 1)}>
+                {t('translationRetry')}
+              </button>
+            </p>
+          ) : (
+            <p className="seg translation-status">{t('translating')}</p>
+          )}
+        </div>
+        <div className="post-index">
+          {post.index}/{post.total} · {t('translation')}
+        </div>
+      </div>
+    </article>
   )
 }
 

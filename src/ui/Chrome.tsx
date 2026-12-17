@@ -152,6 +152,28 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           <div className="settings-label">{t('nickname')}</div>
           <input className="text-input" value={settings.nickname} maxLength={20} onChange={(e) => update({ nickname: e.target.value })} placeholder={t('me')} />
         </div>
+        <div className="settings-row">
+          <div className="settings-label">{t('bilingual')}</div>
+          <div className="presets">
+            <button className={settings.bilingual ? 'chip active' : 'chip'} aria-pressed={settings.bilingual} onClick={() => update({ bilingual: true })}>
+              {t('bilingualOn')}
+            </button>
+            <button className={!settings.bilingual ? 'chip active' : 'chip'} aria-pressed={!settings.bilingual} onClick={() => update({ bilingual: false })}>
+              {t('bilingualOff')}
+            </button>
+          </div>
+          <p className="settings-hint">{t('bilingualHint')}</p>
+          {settings.bilingual && (
+            <input
+              className="text-input"
+              type="email"
+              value={settings.translateEmail}
+              onChange={(e) => update({ translateEmail: e.target.value })}
+              placeholder={t('translateEmail')}
+              aria-label={t('translateEmail')}
+            />
+          )}
+        </div>
         <BackupRow />
       </div>
     </div>

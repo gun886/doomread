@@ -777,3 +777,31 @@ button:disabled {
 .intro-hook {
   font-weight: 700;
 }
+
+/* ---------- 中英对照译文帖 ---------- */
+.settings-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text2);
+}
+.settings-panel .text-input {
+  margin-top: 8px;
+  width: 100%;
+}
+.translation-post {
+  background: var(--hover);
+}
+.translation-badge {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text2);
+}
+.translation-status {
+  color: var(--text2);
+  font-size: 14px;
+}

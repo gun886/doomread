@@ -24,6 +24,15 @@ export interface FileRow {
   data: Blob
 }
 
+export interface TranslationRow {
+  /** bookId + 原文哈希，见 translate.ts */
+  id: string
+  bookId: string
+  source: string
+  text: string
+  createdAt: number
+}
+
 export interface ResourceRow {
   bookId: string
   path: string
@@ -37,6 +46,7 @@ class DoomreadDB extends Dexie {
   resources!: Table<ResourceRow, [string, string]>
   records!: Table<UserRecord, string>
   progress!: Table<ReadingProgress, string>
+  translations!: Table<TranslationRow, string>
 
   constructor() {
     super('doomread')
@@ -46,6 +56,10 @@ class DoomreadDB extends Dexie {
       resources: '[bookId+path], bookId',
       records: 'id, bookId',
       progress: 'bookId',
+    })
+    // 中英对照译文缓存
+    this.version(2).stores({
+      translations: 'id, bookId',
     })
   }
 }
@@ -62,12 +76,13 @@ export async function requestPersistence(): Promise<void> {
 }
 
 export async function deleteBook(id: string): Promise<void> {
-  await db.transaction('rw', [db.books, db.files, db.resources, db.records, db.progress], async () => {
+  await db.transaction('rw', [db.books, db.files, db.resources, db.records, db.progress, db.translations], async () => {
     await db.books.delete(id)
     await db.files.delete(id)
     await db.resources.where('bookId').equals(id).delete()
     await db.records.where('bookId').equals(id).delete()
     await db.progress.delete(id)
+    await db.translations.where('bookId').equals(id).delete()
   })
 }
 
@@ -80,10 +95,11 @@ export interface Backup {
   books: { id: string; title: string; author?: string }[]
   records: UserRecord[]
   progress: ReadingProgress[]
+  translations?: TranslationRow[]
 }
 
 export async function exportBackup(): Promise<Backup> {
-  const [books, records, progress] = await Promise.all([db.books.toArray(), db.records.toArray(), db.progress.toArray()])
+  const [books, records, progress, translations] = await Promise.all([db.books.toArray(), db.records.toArray(), db.progress.toArray(), db.translations.toArray()])
   return {
     app: 'doomread',
     version: 1,
@@ -91,6 +107,7 @@ export async function exportBackup(): Promise<Backup> {
     books: books.map((b) => ({ id: b.id, title: b.book.meta.title, author: b.book.meta.author })),
     records,
     progress,
+    translations,
   }
 }
 
@@ -99,7 +116,7 @@ export async function importBackup(data: unknown): Promise<{ records: number; mi
   const b = data as Backup
   if (b?.app !== 'doomread' || !Array.isArray(b.records)) throw new Error(t('backupInvalid'))
   let count = 0
-  await db.transaction('rw', [db.records, db.progress], async () => {
+  await db.transaction('rw', [db.records, db.progress, db.translations], async () => {
     for (const r of b.records) {
       const cur = await db.records.get(r.id)
       if (!cur || cur.updatedAt < r.updatedAt) {
@@ -110,6 +127,9 @@ export async function importBackup(data: unknown): Promise<{ records: number; mi
     for (const p of b.progress ?? []) {
       const cur = await db.progress.get(p.bookId)
       if (!cur || cur.updatedAt < p.updatedAt) await db.progress.put(p)
+    }
+    for (const tr of b.translations ?? []) {
+      if (tr?.id && tr.bookId && tr.text) await db.translations.put(tr)
     }
   })
   const have = new Set(await db.books.toCollection().primaryKeys())

@@ -309,6 +309,7 @@ function ChapterList({ lb }: { lb: LoadedBook }) {
             post={main}
             postIndex={0}
             blockById={blockMap(ch)}
+            bilingual={false}
             onOpen={() => (location.hash = href.chapter(lb.book.id, i))}
             footer={
               posts.length > 1 && (
