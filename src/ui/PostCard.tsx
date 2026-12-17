@@ -1,19 +1,33 @@
 // 帖子卡片，三种皮肤共用结构，样式由 CSS 区分。见 spec“帖子元数据槽位”“用户数据与锚定”“UI 设计规范”。
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { href } from '../app/router'
 import { useSettings, type Skin } from '../app/settings'
 import { useUserData } from '../app/userdata'
+import {
+  blockOffsetToText,
+  buildSpeakable,
+  pauseSpeech,
+  resumeSpeech,
+  setSpeechRate,
+  speechSupported,
+  SPEECH_RATES,
+  startSpeech,
+  stopSpeech,
+  textRangeToBlocks,
+  useSpeechState,
+  type SpeakPiece,
+} from '../app/speech'
 import { getTranslation, needsTranslation } from '../app/translate'
 import { overlaps, postProgress, postRange, recordRange, type UserRecord } from '../core/anchor'
 import type { Block, Post } from '../core/types'
 import { Attachment } from './Attachment'
 import { Avatar, UserAvatar } from './Avatar'
 import { useLocale, useT } from '../i18n'
-import { BookmarkIcon, HeartIcon, MoreIcon, ReplyIcon, RepostIcon, ShareIcon, ThumbIcon } from './icons'
+import { BookmarkIcon, HeartIcon, MoreIcon, PauseIcon, PlayIcon, ReplyIcon, RepostIcon, ShareIcon, SpeakerIcon, StopIcon, ThumbIcon } from './icons'
 import { PostBody } from './PostBody'
 import { useReader } from './reader'
-import { RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
+import { domPointToBlock, RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
 import { useToast } from './toast'
 
 interface Props {
@@ -35,7 +49,7 @@ interface Props {
 export function PostCard({ post, postIndex, blockById, threadLine, onOpen, footer, linkProfile, bilingual = true }: Props) {
   const { lb, records, jumpTo, startQuote, quote, compose } = useReader()
   const { add, remove } = useUserData()
-  const [{ skin, bilingual: bilingualOn, translateEmail }] = useSettings()
+  const [{ skin, bilingual: bilingualOn, translateEmail, speechRate }, updateSettings] = useSettings()
   const toast = useToast()
   const t = useT()
   const [menu, setMenu] = useState(false)
@@ -90,11 +104,52 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
     return { localHl, localMarkers }
   }, [mine, post, lb.index, range, blockById, jumpTo])
 
+  // ---------- 听读 ----------
+  const speech = useSpeechState()
+  const postId = `${lb.book.id}:${post.chapter}:${post.index}:${post.segments[0]?.blockId ?? ''}:${post.segments[0]?.start ?? 0}`
+  const active = speech?.postId === postId ? speech : null
+  const selecting = !!quote?.range
+  const doc = useMemo(() => {
+    const pieces: SpeakPiece[] = []
+    const titleBlock = post.titleBlockId ? blockById.get(post.titleBlockId) : undefined
+    if (titleBlock) pieces.push({ blockId: titleBlock.id, start: 0, text: titleBlock.text.replace(/\n/g, ' ') })
+    for (const seg of post.segments) {
+      const b = blockById.get(seg.blockId)
+      if (!b) continue
+      const [a, e] = trimRange(b.text, seg.start, seg.end)
+      pieces.push({ blockId: b.id, start: a, text: b.text.slice(a, e) })
+    }
+    if (post.attachment?.kind === 'quote') {
+      const b = blockById.get(post.attachment.blockId)
+      if (b) {
+        const [a, e] = trimRange(b.text, post.attachment.start, post.attachment.end)
+        pieces.push({ blockId: b.id, start: a, text: b.text.slice(a, e) })
+      }
+    }
+    return buildSpeakable(pieces)
+  }, [post, blockById])
+  const canListen = post.kind !== 'section' && speechSupported() && doc.text.trim().length > 0
+  // 正在读的句子叠加到原有高亮上
+  const mergedHl = useMemo(() => {
+    if (!active) return localHl
+    const merged = new Map([...localHl].map(([id, list]) => [id, [...list]]))
+    for (const r of textRangeToBlocks(doc, active.sentenceStart, active.sentenceEnd)) {
+      const list = merged.get(r.blockId) ?? []
+      list.push({ start: r.start, end: r.end, cls: 'tts' })
+      merged.set(r.blockId, list)
+    }
+    return merged
+  }, [localHl, active, doc])
+  // 帖子卸载（翻页、滚动出虚拟列表）或进入引用多选时停掉本条朗读
+  useEffect(() => () => stopSpeech(postId), [postId])
+  useEffect(() => {
+    if (selecting) stopSpeech(postId)
+  }, [selecting, postId])
+
   if (post.kind === 'section') return <SectionPost post={post} blockById={blockById} />
 
   const pct = Math.floor(postProgress(post, lb.index) * 100)
   const title = post.titleBlockId ? blockById.get(post.titleBlockId) : undefined
-  const selecting = !!quote?.range
   const selected = selecting && postIndex >= quote!.range![0] && postIndex <= quote!.range![1]
 
   // ---------- 互动 ----------
@@ -136,6 +191,36 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
     }
     await navigator.clipboard.writeText(full)
     toast(t('copied'))
+  }
+
+  const toggleListen = () => {
+    if (active?.status === 'playing') pauseSpeech()
+    else if (active) resumeSpeech()
+    else startSpeech(postId, doc, 0, speechRate)
+  }
+
+  const changeRate = (rate: number) => {
+    updateSettings({ speechRate: rate })
+    if (active) setSpeechRate(rate)
+  }
+
+  // 点正文里的词：从那个词开始听读，不触发进章节；点空白处仍进章节。
+  // 有选区时不读也不跳走，保住划线/批注；多选引用模式下不读（整帖点击是勾选）。
+  const onContentClick = (e: MouseEvent) => {
+    if (selecting) return
+    const target = e.target as Element
+    if (!canListen || target.closest('a, button, [data-skip]') || !target.closest('[data-o]')) {
+      onOpen?.()
+      return
+    }
+    const sel = window.getSelection()
+    if (sel && !sel.isCollapsed && sel.toString().trim()) return
+    const offset = clickTextOffset(e, doc)
+    if (offset === undefined) {
+      onOpen?.()
+      return
+    }
+    startSpeech(postId, doc, offset, speechRate)
   }
 
   return (
@@ -189,14 +274,14 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
               </span>
             )}
           </header>
-          <div className={onOpen && !selecting ? 'post-content clickable' : 'post-content'} onClick={selecting ? undefined : onOpen}>
+          <div className={onOpen && !selecting ? 'post-content clickable' : 'post-content'} onClick={onContentClick}>
             {title && (
               <h2 className="post-title" data-block={title.id}>
-                <RichText block={title} start={0} end={title.text.length} />
+                <RichText block={title} start={0} end={title.text.length} highlights={mergedHl.get(title.id)} />
               </h2>
             )}
-            <PostBody post={post} blockById={blockById} noteNumbers={noteNumbers} highlights={localHl} markers={localMarkers} />
-            {post.attachment && <Attachment att={post.attachment} lb={lb} blockById={blockById} highlights={localHl} />}
+            <PostBody post={post} blockById={blockById} noteNumbers={noteNumbers} highlights={mergedHl} markers={localMarkers} />
+            {post.attachment && <Attachment att={post.attachment} lb={lb} blockById={blockById} highlights={mergedHl} />}
           </div>
           <div className="post-index">
             {post.index}/{post.total}
@@ -242,6 +327,43 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
                     )
                 }
               })}
+              {canListen && (
+                <button
+                  className={active ? 'action act-listen on' : 'action act-listen'}
+                  aria-label={active?.status === 'playing' ? t('speechPause') : active ? t('speechResume') : t('actListen')}
+                  aria-pressed={!!active}
+                  onClick={toggleListen}
+                >
+                  {active?.status === 'playing' ? <PauseIcon /> : <SpeakerIcon />}
+                  {skin === 'weibo' && <span className="action-label">{t('actListenLabel')}</span>}
+                </button>
+              )}
+            </div>
+          )}
+          {active && !selecting && (
+            <div className="speech-bar">
+              <button
+                className="speech-btn"
+                aria-label={active.status === 'playing' ? t('speechPause') : t('speechResume')}
+                onClick={toggleListen}
+              >
+                {active.status === 'playing' ? <PauseIcon width={18} height={18} /> : <PlayIcon width={18} height={18} />}
+              </button>
+              <button className="speech-btn" aria-label={t('speechStop')} onClick={() => stopSpeech(postId)}>
+                <StopIcon width={18} height={18} />
+              </button>
+              <span className="speech-rates" role="group" aria-label={t('speechRate')}>
+                {SPEECH_RATES.map((r) => (
+                  <button
+                    key={r}
+                    className={active.rate === r ? 'speech-rate on' : 'speech-rate'}
+                    aria-pressed={active.rate === r}
+                    onClick={() => changeRate(r)}
+                  >
+                    {r}×
+                  </button>
+                ))}
+              </span>
             </div>
           )}
           {post.footnotes.length > 0 && <Footnotes ids={post.footnotes} />}
@@ -458,4 +580,29 @@ function SectionPost({ post, blockById }: { post: Post; blockById: Map<string, B
       </div>
     </>
   )
+}
+
+/** 点击处文字在可朗读文本中的偏移；点不到正文文字时返回 undefined */
+function clickTextOffset(e: MouseEvent, doc: ReturnType<typeof buildSpeakable>): number | undefined {
+  const d = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  }
+  let node: Node | undefined
+  let offset = 0
+  const range = d.caretRangeFromPoint?.(e.clientX, e.clientY)
+  if (range) {
+    node = range.startContainer
+    offset = range.startOffset
+  } else {
+    const pos = d.caretPositionFromPoint?.(e.clientX, e.clientY)
+    if (pos) {
+      node = pos.offsetNode
+      offset = pos.offset
+    }
+  }
+  if (!node || !(e.currentTarget as Element).contains(node)) return undefined
+  const at = domPointToBlock(node, offset)
+  if (!at) return undefined
+  return blockOffsetToText(doc, at[0], at[1])
 }

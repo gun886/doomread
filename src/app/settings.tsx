@@ -21,6 +21,8 @@ export interface Settings {
   bilingual: boolean
   /** MyMemory 额度邮箱（可选，提高每日免费翻译额度）；只存本地 */
   translateEmail: string
+  /** 听读语速倍率 */
+  speechRate: number
 }
 
 export const DENSITY_PRESETS: readonly { label: MessageKey; value: number }[] = [
@@ -32,7 +34,7 @@ export const DENSITY_MIN = 100
 export const DENSITY_MAX = 800
 export const DENSITY_STEP = 20
 
-const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '' }
+const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '', speechRate: 1 }
 const KEY = 'doomread:settings'
 
 function load(): Settings {

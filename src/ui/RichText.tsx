@@ -9,7 +9,8 @@ import { t } from '../i18n'
 export interface LocalHighlight {
   start: number
   end: number
-  cls: 'hl' | 'hl-note'
+  /** hl 用户高亮，hl-note 批注下划线，tts 听读正在读的句子 */
+  cls: 'hl' | 'hl-note' | 'tts'
 }
 
 /** 块内某个位置上的批注标记（批注挂在别的帖子下时，在高亮文字旁提示） */

@@ -98,6 +98,12 @@ export const zhHans = {
   actQuote: '生成引用卡片',
   actBookmark: '书签',
   actShare: '分享原文',
+  actListen: '听读',
+  actListenLabel: '听读',
+  speechPause: '暂停朗读',
+  speechResume: '继续朗读',
+  speechStop: '停止朗读',
+  speechRate: '朗读语速',
   // 卡片皮肤的互动栏带文字
   actRepostLabel: '转发',
   actCommentLabel: '评论',

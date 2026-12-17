@@ -805,3 +805,53 @@ button:disabled {
   color: var(--text2);
   font-size: 14px;
 }
+
+/* ---------- 听读：当前句高亮与控制条 ---------- */
+mark.tts {
+  background: color-mix(in srgb, var(--link) 24%, transparent);
+  border-radius: 2px;
+}
+.action.act-listen.on {
+  color: var(--link);
+}
+.speech-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 4px 8px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  width: fit-content;
+  max-width: 100%;
+}
+.speech-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--icon);
+}
+.speech-btn:hover {
+  background: var(--hover);
+}
+.speech-rates {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--divider);
+}
+.speech-rate {
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.speech-rate.on {
+  color: var(--link);
+  background: var(--hover);
+  font-weight: 600;
+}
