@@ -1,3 +1,4 @@
+import legacy from '@vitejs/plugin-legacy'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
@@ -11,6 +12,12 @@ export default defineConfig(({ mode }) => {
     base: process.env.BASE_PATH || '/',
     plugins: [
       react(),
+      // 双产物：现代浏览器走 modern 包（nomodule 跳过 legacy），旧浏览器
+      // （如文石 BOOX 自带 Neo浏览器）才加载降级包，避免白屏；手机体验不变
+      legacy({
+        targets: ['chrome >= 64', 'android >= 5', 'safari >= 12'],
+        modernPolyfills: true,
+      }),
       VitePWA({
         // 有新版本时提示，由用户决定何时刷新，避免读到一半页面被重载
         registerType: 'prompt',
@@ -52,7 +59,8 @@ export default defineConfig(({ mode }) => {
       ],
     },
     worker: {
-      format: 'es',
+      // classic worker，旧浏览器不支持 module worker
+      format: 'iife',
     },
   }
 })

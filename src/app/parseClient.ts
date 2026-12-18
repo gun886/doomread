@@ -7,7 +7,8 @@ const pending = new Map<number, { resolve: (r: ParsedBook) => void; reject: (e: 
 
 function getWorker(): Worker {
   if (worker) return worker
-  worker = new Worker(new URL('../worker/parse.worker.ts', import.meta.url), { type: 'module' })
+  // 旧浏览器（文石 Neo浏览器等）不支持 module worker，用 classic worker
+  worker = new Worker(new URL('../worker/parse.worker.ts', import.meta.url))
   worker.onmessage = (e: MessageEvent<ParseResponse>) => {
     const p = pending.get(e.data.id)
     if (!p) return
