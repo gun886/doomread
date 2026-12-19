@@ -23,6 +23,8 @@ export interface Settings {
   translateEmail: string
   /** 听读语速倍率 */
   speechRate: number
+  /** 正文字号（px） */
+  fontSize: number
 }
 
 export const DENSITY_PRESETS: readonly { label: MessageKey; value: number }[] = [
@@ -33,13 +35,22 @@ export const DENSITY_PRESETS: readonly { label: MessageKey; value: number }[] = 
 export const DENSITY_MIN = 100
 export const DENSITY_MAX = 800
 export const DENSITY_STEP = 20
+/** 正文字号档位（px）：小 / 中 / 大 / 特大 / 超大 */
+export const FONT_SIZE_PRESETS: readonly number[] = [14, 15, 17, 19, 21]
+export const FONT_SIZE_MIN = 13
+export const FONT_SIZE_MAX = 24
+export function clampFontSize(n: unknown): number {
+  const v = typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : 15
+  return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, v))
+}
 
-const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '', speechRate: 1 }
+const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '', speechRate: 1, fontSize: 15 }
 const KEY = 'doomread:settings'
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const raw = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return { ...raw, fontSize: clampFontSize(raw.fontSize) }
   } catch {
     return DEFAULTS
   }
@@ -64,6 +75,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const root = document.documentElement
       root.dataset.skin = skin
       root.dataset.theme = applied
+      root.style.setProperty('--body-font-size', `${clampFontSize(settings.fontSize)}px`)
       // 手机浏览器地址栏和安装后的标题栏跟着背景色走
       const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
       if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
@@ -71,7 +83,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     apply()
     mq.addEventListener('change', apply)
     return () => mq.removeEventListener('change', apply)
-  }, [settings.theme, settings.skin])
+  }, [settings.theme, settings.skin, settings.fontSize])
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))
   return <SettingsContext.Provider value={[settings, update]}>{children}</SettingsContext.Provider>

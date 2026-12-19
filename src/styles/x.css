@@ -5,12 +5,12 @@
   --feed-width: 600px;
   --bg: #ffffff;
   --bg-translucent: rgba(255, 255, 255, 0.85);
-  --text: #0f1419;
-  --text2: #536471;
-  --divider: #eff3f4;
+  --text: #000000;
+  --text2: #3f4c59;
+  --divider: #cfd9de;
   --hover: rgba(15, 20, 25, 0.04);
   --link: #1d9bf0;
-  --icon: #536471;
+  --icon: #3f4c59;
   --like: #f91880;
   --repost: #00ba7c;
   --bookmark: #1d9bf0;
@@ -23,11 +23,11 @@
 :root[data-skin='x'][data-theme='dark'] {
   --bg: #000000;
   --bg-translucent: rgba(0, 0, 0, 0.65);
-  --text: #e7e9ea;
-  --text2: #71767b;
-  --divider: #2f3336;
+  --text: #ffffff;
+  --text2: #b8bec4;
+  --divider: #4a5054;
   --hover: rgba(231, 233, 234, 0.06);
-  --icon: #71767b;
+  --icon: #b8bec4;
   --thread-line: #333639; /* 待实测 */
   --banner: #333639;
 }
@@ -35,11 +35,11 @@
 :root[data-skin='x'][data-theme='dim'] {
   --bg: #15202b;
   --bg-translucent: rgba(21, 32, 43, 0.85);
-  --text: #f7f9f9;
-  --text2: #8b98a5;
-  --divider: #38444d;
+  --text: #ffffff;
+  --text2: #c3ced8;
+  --divider: #55636e;
   --hover: rgba(247, 249, 249, 0.05);
-  --icon: #8b98a5;
+  --icon: #c3ced8;
   --thread-line: #425364; /* 待实测 */
   --banner: #425364;
 }

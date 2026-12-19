@@ -18,6 +18,7 @@ import {
   useSpeechState,
   type SpeakPiece,
 } from '../app/speech'
+import { lowPerfDevice } from '../app/perf'
 import { getTranslation, needsTranslation } from '../app/translate'
 import { overlaps, postProgress, postRange, recordRange, type UserRecord } from '../core/anchor'
 import type { Block, Post } from '../core/types'
@@ -109,7 +110,10 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
   const postId = `${lb.book.id}:${post.chapter}:${post.index}:${post.segments[0]?.blockId ?? ''}:${post.segments[0]?.start ?? 0}`
   const active = speech?.postId === postId ? speech : null
   const selecting = !!quote?.range
+  // 墨水屏（文石）只看字：不建朗读文本、不出朗读按钮；手机照常
+  const noSpeech = lowPerfDevice()
   const doc = useMemo(() => {
+    if (noSpeech) return buildSpeakable([])
     const pieces: SpeakPiece[] = []
     const titleBlock = post.titleBlockId ? blockById.get(post.titleBlockId) : undefined
     if (titleBlock) pieces.push({ blockId: titleBlock.id, start: 0, text: titleBlock.text.replace(/\n/g, ' ') })
@@ -127,8 +131,8 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
       }
     }
     return buildSpeakable(pieces)
-  }, [post, blockById])
-  const canListen = post.kind !== 'section' && speechSupported() && doc.text.trim().length > 0
+  }, [post, blockById, noSpeech])
+  const canListen = !noSpeech && post.kind !== 'section' && speechSupported() && doc.text.trim().length > 0
   // 正在读的句子叠加到原有高亮上
   const mergedHl = useMemo(() => {
     if (!active) return localHl

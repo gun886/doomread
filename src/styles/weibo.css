@@ -7,14 +7,14 @@
   --page: #f2f2f2; /* 待实测 */
   --bg: #ffffff;
   --bg-translucent: rgba(255, 255, 255, 0.9);
-  --text: #333333; /* 待实测 */
-  --text2: #939393; /* 待实测 */
-  --divider: #f0f0f0; /* 待实测 */
+  --text: #111111;
+  --text2: #595959;
+  --divider: #d9d9d9;
   --hover: rgba(0, 0, 0, 0.03);
   --link: #eb7350; /* 待实测 */
   --accent: #ff8200; /* 品牌橙，待实测 */
   --like: #ff8200; /* 待实测 */
-  --icon: #939393; /* 待实测 */
+  --icon: #595959;
   --quote-bg: #f7f7f7; /* 待实测 */
   --banner: #f5d6b8; /* 待实测 */
   --card-radius: 6px; /* 待实测 */
@@ -26,11 +26,11 @@
   --page: #121212; /* 待实测 */
   --bg: #1e1e1e; /* 待实测 */
   --bg-translucent: rgba(30, 30, 30, 0.9);
-  --text: #d8d8d8; /* 待实测 */
-  --text2: #7f7f7f; /* 待实测 */
-  --divider: #2b2b2b; /* 待实测 */
+  --text: #f5f5f5;
+  --text2: #b5b5b5;
+  --divider: #4a4a4a;
   --hover: rgba(255, 255, 255, 0.04);
-  --icon: #7f7f7f;
+  --icon: #b5b5b5;
   --quote-bg: #262626; /* 待实测 */
   --banner: #3a2e24; /* 待实测 */
 }

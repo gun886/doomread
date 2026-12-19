@@ -1035,6 +1035,28 @@ html.low-perf .settings-panel {
   box-shadow: none;
 }
 
+/* 墨水屏：正文纯黑、次要文字深灰、分隔线加深（深色模式反向提亮保证可读） */
+html.low-perf {
+  --text: #000000;
+  --text2: #333333;
+  --divider: #8a8a8a;
+  --icon: #000000;
+}
+
+html.low-perf[data-theme='dark'],
+html.low-perf[data-theme='dim'] {
+  --text: #ffffff;
+  --text2: #d0d0d0;
+  --divider: #6a6a6a;
+  --icon: #ffffff;
+}
+
+/* 墨水屏只看字：朗读入口整块不出现（组件层也已不渲染） */
+html.low-perf .act-listen,
+html.low-perf .speech-bar {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1042,4 +1064,23 @@ html.low-perf .settings-panel {
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+/* ---------- 正文字号可调（设置里选，存本地） ---------- */
+:root {
+  --body-font-size: 15px;
+}
+
+html .post .post-text,
+html .post .post-title,
+html .thread .kind-reply.post .post-text,
+html .thread .kind-reply.post .post-title {
+  font-size: var(--body-font-size);
+  line-height: calc(var(--body-font-size) * 1.6);
+}
+
+.post .quote-card {
+  font-size: var(--body-font-size);
+  line-height: calc(var(--body-font-size) * 1.55);
 }

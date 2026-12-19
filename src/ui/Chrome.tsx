@@ -5,7 +5,7 @@ import { exportBackup, importBackup } from '../app/db'
 import type { LoadedBook } from '../app/library'
 import { useUserData } from '../app/userdata'
 import { goBack, href } from '../app/router'
-import { DENSITY_MAX, DENSITY_MIN, DENSITY_PRESETS, DENSITY_STEP, useSettings, type Skin, type Theme } from '../app/settings'
+import { DENSITY_MAX, DENSITY_MIN, DENSITY_PRESETS, DENSITY_STEP, FONT_SIZE_PRESETS, useSettings, type Skin, type Theme } from '../app/settings'
 import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
 import { BackIcon, CloseIcon, MenuIcon, SettingsIcon } from './icons'
 import { chapterLabel } from './labels'
@@ -132,6 +132,24 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             {DENSITY_PRESETS.map((p) => (
               <button key={p.value} className={settings.limit === p.value ? 'chip active' : 'chip'} onClick={() => update({ limit: p.value })}>
                 {t(p.label)} {p.value}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="settings-row">
+          <div className="settings-label">
+            {t('fontSize')} <span className="settings-value">{settings.fontSize}px</span>
+          </div>
+          <div className="presets">
+            {FONT_SIZE_PRESETS.map((v, i) => (
+              <button
+                key={v}
+                className={settings.fontSize === v ? 'chip active' : 'chip'}
+                aria-pressed={settings.fontSize === v}
+                style={{ fontSize: v }}
+                onClick={() => update({ fontSize: v })}
+              >
+                {t((['fontSizeSmall', 'fontSizeMedium', 'fontSizeLarge', 'fontSizeXLarge', 'fontSizeXXLarge'] as MessageKey[])[i])}
               </button>
             ))}
           </div>

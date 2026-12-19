@@ -6,8 +6,8 @@
   --bg: #ffffff;
   --bg-translucent: rgba(255, 255, 255, 0.85);
   --text: #000000;
-  --text2: #999999;
-  --divider: #d5d5d5;
+  --text2: #595959;
+  --divider: #b8b8b8;
   --hover: rgba(0, 0, 0, 0.04);
   --link: #0095f6;
   --like: #fa383e;
@@ -19,11 +19,11 @@
 :root[data-theme='dark'] {
   --bg: #101010;
   --bg-translucent: rgba(16, 16, 16, 0.85);
-  --text: #f3f5f7; /* 待实测 */
-  --text2: #777777; /* 待实测 */
-  --divider: #323232; /* 待实测 */
+  --text: #ffffff;
+  --text2: #b5b5b5;
+  --divider: #4a4a4a;
   --hover: rgba(255, 255, 255, 0.06);
-  --icon: #f3f5f7; /* 待实测 */
+  --icon: #ffffff;
 }
 
 /* 中文正文行高：spec 要求用中文样张实测后再定，这里先放宽到 24px */

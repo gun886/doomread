@@ -21,9 +21,23 @@ export function isLowPerf(hints: PerfHints = navigator as PerfHints): boolean {
   return false
 }
 
+let cached: boolean | null = null
+
+/** 检测结果缓存一份：帖子列表里每条都要问，不能每条重测 */
+export function lowPerfDevice(): boolean {
+  if (cached === null) {
+    try {
+      cached = isLowPerf()
+    } catch {
+      cached = false
+    }
+  }
+  return cached
+}
+
 export function markLowPerf(): void {
   try {
-    if (isLowPerf()) document.documentElement.classList.add('low-perf')
+    if (lowPerfDevice()) document.documentElement.classList.add('low-perf')
   } catch {
     // 忽略
   }
