@@ -11,6 +11,7 @@ import type { Post } from '../core/types'
 import { useT, type MessageKey } from '../i18n'
 import { PinIcon } from './icons'
 import { HomeTabs, Layout, TopBar } from './Chrome'
+import { CheckinStrip } from './companion'
 import { blockMap, isCjkBook } from './labels'
 import { EmptyShelf, ImportRow, makeQuoteCard } from './pages'
 import { PostCard } from './PostCard'
@@ -76,6 +77,7 @@ export function HomePage() {
       <TopBar title={t('home')} />
       <Layout>
         <HomeTabs active="home" />
+        <CheckinStrip />
         <IntroPost />
         {loading && <div className="empty">{t('loadingShelf')}</div>}
         {error && <div className="empty error">{error}</div>}

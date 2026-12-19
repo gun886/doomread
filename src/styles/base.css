@@ -855,3 +855,162 @@ mark.tts {
   background: var(--hover);
   font-weight: 600;
 }
+
+/* ---------- 陪读节奏：路标计时、底部一键条、打卡条 ---------- */
+
+.companion-signpost {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.companion-signpost-text {
+  font-size: 14px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+
+.companion-timer-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.companion-clock {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.companion-timeup {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.companion-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 24;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.companion-bar button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.companion-bar button:hover {
+  background: var(--hover);
+}
+
+.companion-bar .companion-bar-pause {
+  color: var(--text2);
+  font-weight: 500;
+}
+
+.companion-sheet-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.companion-recap-at {
+  font-size: 13px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+
+.companion-pause-body {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--text2);
+}
+
+.companion-pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.companion-pause-actions .chip {
+  display: inline-flex;
+  align-items: center;
+}
+
+.checkin-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.checkin-flame {
+  color: var(--link);
+  font-size: 15px;
+}
+
+.checkin-main {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.checkin-week {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.checkin-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  font-size: 11px;
+}
+
+.checkin-day.done {
+  background: #1d9e75;
+  border-color: #1d9e75;
+  color: #fff;
+  font-weight: 700;
+}
+
+.checkin-day.today {
+  border-color: var(--link);
+  color: var(--link);
+  font-weight: 700;
+}
+
+.checkin-day.done.today {
+  color: #fff;
+}
+
+.checkin-total {
+  margin-left: auto;
+}
+
+/* 底部陪读条不挡住章节末尾的下一章按钮（选择器加重，盖过皮肤文件） */
+div.thread-end {
+  padding-bottom: 96px;
+}

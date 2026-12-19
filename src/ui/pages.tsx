@@ -11,6 +11,7 @@ import { useT } from '../i18n'
 import { HomeTabs, Layout, TocNav, TopBar } from './Chrome'
 import { MoreIcon, PinIcon } from './icons'
 import { blockMap, chapterLabel, isCjkBook } from './labels'
+import { ChapterCompanion } from './companion'
 import { PostCard, postPlainText } from './PostCard'
 import { QuoteCardModal, renderQuoteCard } from './quoteCard'
 import { ReaderProvider, type QuoteSelection } from './reader'
@@ -480,6 +481,17 @@ function Thread({ lb, chapter, at }: { lb: LoadedBook; chapter: number; at?: num
   const next = chapter + 1 < lb.book.chapters.length ? chapter + 1 : undefined
   return (
     <ReaderProvider lb={lb} jumpTo={jumpTo} startQuote={startQuote} quote={range ? quote : undefined}>
+      <ChapterCompanion
+        lb={lb}
+        chapter={chapter}
+        getPos={() => topPos() ?? current.current}
+        scrollToPos={scrollToPos}
+        saveHere={() => {
+          const pos = topPos() ?? current.current
+          if (pos !== undefined) saveProgress(lb, pos)
+        }}
+        hidden={!!range}
+      />
       <div ref={listRef} className="thread" style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map((item) => {
           const post = posts[item.index]
