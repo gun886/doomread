@@ -65,7 +65,7 @@ button:disabled {
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: 96px 1fr 96px;
+  grid-template-columns: 116px 1fr 116px;
   align-items: center;
   height: 56px;
   padding: 0 8px;

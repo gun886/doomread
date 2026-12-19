@@ -56,6 +56,14 @@ export const BackIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M15 5l-7 7 7 7" />
   </svg>
 )
+/** 返回首页 / 书架：房子 */
+export const HomeIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 11l8-7 8 7" />
+    <path d="M6 9.5V20h12V9.5" />
+    <path d="M10 20v-5h4v5" />
+  </svg>
+)
 export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M4 7h16M4 12h16M4 17h10" />

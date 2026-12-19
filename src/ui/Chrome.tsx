@@ -7,11 +7,11 @@ import { useUserData } from '../app/userdata'
 import { goBack, href } from '../app/router'
 import { DENSITY_MAX, DENSITY_MIN, DENSITY_PRESETS, DENSITY_STEP, FONT_SIZE_PRESETS, useSettings, type Skin, type Theme } from '../app/settings'
 import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
-import { BackIcon, CloseIcon, MenuIcon, SettingsIcon } from './icons'
+import { BackIcon, CloseIcon, HomeIcon, MenuIcon, SettingsIcon } from './icons'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
 
-export function TopBar({ title, back, onMenu }: { title: string; back?: string; onMenu?: () => void }) {
+export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
   const t = useT()
   return (
@@ -29,6 +29,12 @@ export function TopBar({ title, back, onMenu }: { title: string; back?: string; 
             }}
           >
             <BackIcon />
+          </a>
+        )}
+        {home && (
+          // 直接回书架（关注列表）换书，不用一章一章往回退
+          <a className="icon-btn" href={href.following()} aria-label={t('home')} title={t('home')}>
+            <HomeIcon />
           </a>
         )}
         {onMenu && (

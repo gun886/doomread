@@ -209,7 +209,7 @@ function Profile({ lb }: { lb: LoadedBook }) {
   return (
     <ReaderProvider lb={lb} jumpTo={jumpTo} startQuote={startQuote}>
       <div data-cjk={isCjkBook(lb) || undefined}>
-        <TopBar title={meta.title} back={href.following()} onMenu={() => setDrawer(true)} />
+        <TopBar title={meta.title} back={href.following()} onMenu={() => setDrawer(true)} home />
         <Layout sidebar={<TocNav lb={lb} open={drawer} onClose={() => setDrawer(false)} />}>
           <ProfileHeader lb={lb} />
           <div className="profile-actions">
@@ -336,7 +336,7 @@ export function ChapterPage({ bookId, chapter, at }: { bookId: string; chapter: 
   if (!lb || !lb.book.chapters[chapter]) return <Missing loading={loading} />
   return (
     <div data-cjk={isCjkBook(lb) || undefined}>
-      <TopBar title={chapterLabel(lb, chapter)} back={href.profile(bookId)} onMenu={() => setDrawer(true)} />
+      <TopBar title={chapterLabel(lb, chapter)} back={href.profile(bookId)} onMenu={() => setDrawer(true)} home />
       <Layout sidebar={<TocNav lb={lb} current={chapter} open={drawer} onClose={() => setDrawer(false)} />}>
         <Thread key={`${bookId}:${chapter}:${at ?? ''}`} lb={lb} chapter={chapter} at={at} />
       </Layout>
