@@ -1,14 +1,15 @@
 // 陪读节奏融进阅读流程：章节开头路标+小段计时，底部一键懂了/走神了/没懂/先停一下，
 // 输出完成才算读完这一段并自动打卡。不单独摆板块，刷书流畅度不受影响。
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import {
   checkInToday,
-  formatClock,
   loadCheckins,
   loadSession,
   localDate,
+  nextTickDelay,
   pauseSession,
+  remainingMinutes,
   remainingMs,
   resumeSession,
   saveSession,
@@ -28,27 +29,38 @@ import { useToast } from './toast'
 const MINUTES = [15, 20, 25]
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
-/** 首页打卡条：连续天数、本周日历、累计，温和提醒不惩罚 */
-export function CheckinStrip() {
+/** 首页打卡条：连续天数、本周日历、累计，温和提醒不惩罚。静态渲染，不随滚动重算 */
+export const CheckinStrip = memo(function CheckinStrip() {
   const t = useT()
   const [dates, setDates] = useState<string[]>(loadCheckins)
+  const datesRef = useRef(dates)
   useEffect(() => {
-    const refresh = () => setDates(loadCheckins())
+    const refresh = () => {
+      const next = loadCheckins()
+      // 没变化就不 setState，避免墨水屏无谓重绘
+      if (next.join(',') !== datesRef.current.join(',')) {
+        datesRef.current = next
+        setDates(next)
+      }
+    }
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
   }, [])
   const [today] = useState(() => localDate(new Date()))
-  const doneToday = dates.includes(today)
+  const { doneToday, streakN, week } = useMemo(
+    () => ({ doneToday: dates.includes(today), streakN: streak(dates, today), week: weekStatus(dates, today) }),
+    [dates, today],
+  )
   return (
     <div className="checkin-strip" aria-label={t(doneToday ? 'checkinDoneToday' : 'checkinTodo')}>
       <span className="checkin-flame" aria-hidden>
         {doneToday ? '●' : '○'}
       </span>
       <span className="checkin-main">
-        {t('checkinStreak', { n: streak(dates, today) })} · {t(doneToday ? 'checkinDoneToday' : 'checkinTodo')}
+        {t('checkinStreak', { n: streakN })} · {t(doneToday ? 'checkinDoneToday' : 'checkinTodo')}
       </span>
       <span className="checkin-week" aria-hidden>
-        {weekStatus(dates, today).map((w, i) => (
+        {week.map((w, i) => (
           <span key={w.date} className={`checkin-day${w.done ? ' done' : ''}${w.isToday ? ' today' : ''}`}>
             {w.done ? '✓' : WEEK_LABELS[i]}
           </span>
@@ -57,7 +69,7 @@ export function CheckinStrip() {
       <span className="checkin-total">{t('checkinTotal', { n: dates.length })}</span>
     </div>
   )
-}
+})
 
 type Sheet = 'output' | 'recap' | 'lost' | 'pause' | null
 
@@ -73,7 +85,7 @@ interface Props {
   hidden?: boolean
 }
 
-export function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, hidden }: Props) {
+export const ChapterCompanion = memo(function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, hidden }: Props) {
   const t = useT()
   const toast = useToast()
   const { add } = useUserData()
@@ -88,11 +100,14 @@ export function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, h
   const left = session ? remainingMs(session, now) : 0
   const timeUp = session !== null && left <= 0
 
+  // 计时只按分钟显示：睡到显示分钟变化或到时才醒，不每秒重渲染（墨水屏每秒局部刷新很卡）
   useEffect(() => {
-    if (!running) return
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [running])
+    if (!session) return
+    const delay = nextTickDelay(session, Date.now())
+    if (delay === null) return
+    const id = window.setTimeout(() => setNow(Date.now()), delay + 50)
+    return () => window.clearTimeout(id)
+  }, [session, now])
 
   useEffect(() => {
     if (timeUp && !expiredNotified.current) {
@@ -114,7 +129,7 @@ export function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, h
     if (s === 'pause') saveHere()
   }
 
-  const snippet = lb.index.text.slice(sheetPos, sheetPos + 180).replace(/\s+/g, ' ').trim()
+  const snippet = sheet ? lb.index.text.slice(sheetPos, sheetPos + 180).replace(/\s+/g, ' ').trim() : ''
   const pct = Math.floor((sheetPos / Math.max(1, lb.index.total)) * 100)
 
   const finishSegment = async (text: string) => {
@@ -164,7 +179,7 @@ export function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, h
         ) : (
           <div className="companion-timer-row">
             <span className="companion-clock" aria-live="off">
-              {formatClock(left)}
+              {t('companionRemaining', { n: remainingMinutes(left) })}
             </span>
             {running ? (
               <button className="chip" onClick={() => applySession(pauseSession(session))}>
@@ -267,4 +282,4 @@ export function ChapterCompanion({ lb, chapter, getPos, scrollToPos, saveHere, h
       )}
     </>
   )
-}
+})

@@ -141,6 +141,7 @@ export const zhHant: Record<MessageKey, Msg> = {
 
   companionSignpost: '這一小段：{chapter}，慢慢刷，不用趕',
   companionMinutes: '{n}分鐘',
+  companionRemaining: '還剩約 {n} 分鐘',
   companionPauseTimer: '暫停',
   companionResumeTimer: '繼續',
   companionTimeUp: '時間到啦，停下來輸出一下，或者休息一會兒',

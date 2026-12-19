@@ -1014,3 +1014,32 @@ mark.tts {
 div.thread-end {
   padding-bottom: 96px;
 }
+
+/* ---------- 低性能/墨水屏：关模糊、大阴影和动画，滚动不每帧重绘 ---------- */
+
+html.low-perf *,
+html.low-perf *::before,
+html.low-perf *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html.low-perf .topbar {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.low-perf .companion-bar,
+html.low-perf .settings-panel {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

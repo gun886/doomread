@@ -154,6 +154,7 @@ export const zhHans = {
   // 陪读节奏
   companionSignpost: '这一小段：{chapter}，慢慢刷，不用赶',
   companionMinutes: '{n}分钟',
+  companionRemaining: '还剩约 {n} 分钟',
   companionPauseTimer: '暂停',
   companionResumeTimer: '继续',
   companionTimeUp: '时间到啦，停下来输出一下，或者休息一会儿',

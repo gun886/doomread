@@ -141,6 +141,7 @@ export const ko: Record<MessageKey, Msg> = {
 
   companionSignpost: '이번 구간: {chapter}. 천천히 읽어요.',
   companionMinutes: '{n}분',
+  companionRemaining: '약 {n}분 남음',
   companionPauseTimer: '일시정지',
   companionResumeTimer: '계속',
   companionTimeUp: '시간이 됐어요. 자기 말로 말해 보거나 쉬어요.',

@@ -119,3 +119,21 @@ export function formatClock(ms: number): string {
   const sec = Math.ceil(ms / 1000)
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 }
+
+/** 显示用的剩余分钟（向上取整）：计时只按分钟显示，墨水屏不用每秒刷新 */
+export function remainingMinutes(ms: number): number {
+  return Math.max(0, Math.ceil(ms / 60_000))
+}
+
+/**
+ * 下一次需要更新计时显示的延迟：等显示的分钟数变化或到时才醒，
+ * 而不是每秒重渲染。暂停/已到时返回 null（不用定时器）。
+ */
+export function nextTickDelay(s: Session, now = Date.now()): number | null {
+  if (s.endsAt === null) return null
+  const left = s.endsAt - now
+  if (left <= 0) return null
+  // 显示分钟数在 remaining 跨过整分钟边界时变化
+  const intoMinute = left % 60_000
+  return intoMinute === 0 ? 60_000 : intoMinute
+}

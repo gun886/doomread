@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, localDate, parseCheckins, pauseSession, remainingMs, resumeSession, startSession, streak, weekStatus } from './companion'
+import { formatClock, localDate, nextTickDelay, parseCheckins, pauseSession, remainingMinutes, remainingMs, resumeSession, startSession, streak, weekStatus } from './companion'
 
 describe('checkins', () => {
   it('localDate 用本地年月日补零', () => {
@@ -52,6 +52,22 @@ describe('session timer', () => {
     const r = resumeSession(p, 1_000_000)
     expect(remainingMs(r, 1_060_000)).toBe(13 * 60_000)
     expect(remainingMs(s, 99 * 60_000)).toBe(0)
+  })
+
+  it('remainingMinutes 向上取整', () => {
+    expect(remainingMinutes(15 * 60_000)).toBe(15)
+    expect(remainingMinutes(14 * 60_000 + 1)).toBe(15)
+    expect(remainingMinutes(30_000)).toBe(1)
+    expect(remainingMinutes(0)).toBe(0)
+  })
+
+  it('nextTickDelay 睡到分钟变化/到时，不每秒醒', () => {
+    const s = startSession(15, 0) // endsAt 900_000
+    expect(nextTickDelay(s, 30_000)).toBe(30_000) // 还剩14:30，30秒后显示变14
+    expect(nextTickDelay(s, 60_000)).toBe(60_000) // 还剩14:00整，显示保持14到13:00
+    expect(nextTickDelay(s, 870_000)).toBe(30_000) // 最后30秒，到时醒
+    expect(nextTickDelay(s, 900_000)).toBeNull() // 已到时
+    expect(nextTickDelay(pauseSession(s, 60_000), 120_000)).toBeNull() // 暂停不用定时器
   })
 
   it('formatClock', () => {

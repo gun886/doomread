@@ -141,6 +141,7 @@ export const ja: Record<MessageKey, Msg> = {
 
   companionSignpost: 'この区間：{chapter}。ゆっくりどうぞ。',
   companionMinutes: '{n}分',
+  companionRemaining: 'あと約{n}分',
   companionPauseTimer: '一時停止',
   companionResumeTimer: '再開',
   companionTimeUp: '時間です。自分の言葉で言い直すか、休憩しましょう。',

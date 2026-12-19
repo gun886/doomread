@@ -145,6 +145,7 @@ export const en: Record<MessageKey, Msg> = {
 
   companionSignpost: 'This stretch: {chapter}. Take it slow.',
   companionMinutes: '{n} min',
+  companionRemaining: 'About {n} min left',
   companionPauseTimer: 'Pause',
   companionResumeTimer: 'Resume',
   companionTimeUp: 'Time is up. Say it back in your own words, or take a break.',
