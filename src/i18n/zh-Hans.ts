@@ -17,6 +17,7 @@ export const zhHans = {
   // 顶栏与设置
   toc: '目录',
   settings: '设置',
+  refreshing: '刷新中…',
   density: '阅读密度',
   densityValue: '每帖 {n} 字',
   densityCompact: '紧凑',

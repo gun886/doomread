@@ -7,13 +7,15 @@ import { useUserData } from '../app/userdata'
 import { goBack, href } from '../app/router'
 import { DENSITY_MAX, DENSITY_MIN, DENSITY_PRESETS, DENSITY_STEP, FONT_SIZE_PRESETS, useSettings, type Skin, type Theme } from '../app/settings'
 import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
-import { BackIcon, CloseIcon, HomeIcon, MenuIcon, SettingsIcon } from './icons'
+import { BackIcon, CloseIcon, HomeIcon, MenuIcon, RefreshIcon, SettingsIcon } from './icons'
+import { refreshApp } from '../app/refresh'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
 import { extractToken, getGithubToken, getPassphrase, loadSyncState, loadVocab, setGithubToken, setPassphrase, syncVocab } from '../app/vocab'
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const t = useT()
   return (
     <header className="topbar">
@@ -46,6 +48,19 @@ export function TopBar({ title, back, onMenu, home }: { title: string; back?: st
       </div>
       <div className="topbar-title">{title}</div>
       <div className="topbar-side right">
+        <button
+          className="refresh-btn"
+          disabled={refreshing}
+          aria-label={t('refresh')}
+          title={t('refresh')}
+          onClick={() => {
+            setRefreshing(true)
+            void refreshApp()
+          }}
+        >
+          <RefreshIcon width={16} height={16} className={refreshing ? 'refresh-spin' : undefined} />
+          <span>{refreshing ? t('refreshing') : t('refresh')}</span>
+        </button>
         <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={t('settings')} aria-expanded={open}>
           <SettingsIcon />
         </button>

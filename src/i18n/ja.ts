@@ -13,6 +13,7 @@ export const ja: Record<MessageKey, Msg> = {
 
   toc: '目次',
   settings: '設定',
+  refreshing: '更新中…',
   density: '表示密度',
   densityValue: '1投稿 {n} 字',
   densityCompact: 'コンパクト',

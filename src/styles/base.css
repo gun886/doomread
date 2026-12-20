@@ -65,7 +65,7 @@ button:disabled {
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: 116px 1fr 116px;
+  grid-template-columns: 116px 1fr auto;
   align-items: center;
   height: 56px;
   padding: 0 8px;
@@ -91,6 +91,39 @@ button:disabled {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 刷新键：顶栏右侧，图标+文字，一眼能找到；墨水屏下边框加深、文字纯黑 */
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.refresh-btn:hover {
+  background: var(--hover);
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+}
+
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.refresh-spin {
+  animation: refresh-spin 0.8s linear infinite;
 }
 
 /* ---------- 设置面板 ---------- */

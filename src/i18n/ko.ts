@@ -13,6 +13,7 @@ export const ko: Record<MessageKey, Msg> = {
 
   toc: '목차',
   settings: '설정',
+  refreshing: '새로고침 중…',
   density: '읽기 밀도',
   densityValue: '게시물당 {n}자',
   densityCompact: '촘촘하게',

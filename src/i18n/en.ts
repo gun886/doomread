@@ -16,6 +16,7 @@ export const en: Record<MessageKey, Msg> = {
 
   toc: 'Contents',
   settings: 'Settings',
+  refreshing: 'Refreshing…',
   density: 'Reading density',
   densityValue: '{n} chars per post',
   densityCompact: 'Compact',

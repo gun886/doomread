@@ -64,6 +64,13 @@ export const HomeIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M10 20v-5h4v5" />
   </svg>
 )
+/** 刷新：环形箭头 */
+export const RefreshIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+    <path d="M20 3v4h-4" />
+  </svg>
+)
 export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M4 7h16M4 12h16M4 17h10" />

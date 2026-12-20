@@ -13,6 +13,7 @@ export const zhHant: Record<MessageKey, Msg> = {
 
   toc: '目錄',
   settings: '設定',
+  refreshing: '重新整理中…',
   density: '閱讀密度',
   densityValue: '每則 {n} 字',
   densityCompact: '緊湊',
