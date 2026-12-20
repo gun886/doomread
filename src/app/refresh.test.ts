@@ -64,3 +64,25 @@ describe('hardRefresh', () => {
     expect(reload2).toHaveBeenCalledTimes(1)
   })
 })
+
+import { cacheBustUrl, stripCacheBustParam } from './refresh'
+
+describe('cacheBustUrl / stripCacheBustParam', () => {
+  it('加 v 参数并保留 hash 路由', () => {
+    expect(cacheBustUrl('https://gun886.github.io/doomread/#/book/1', 123)).toBe(
+      'https://gun886.github.io/doomread/?v=123#/book/1',
+    )
+    expect(cacheBustUrl('https://gun886.github.io/doomread/?v=1#/following', 456)).toBe(
+      'https://gun886.github.io/doomread/?v=456#/following',
+    )
+  })
+
+  it('启动时抹掉 v 参数且不丢 hash', () => {
+    const calls: unknown[][] = []
+    const history = { replaceState: (...a: unknown[]) => calls.push(a) }
+    expect(stripCacheBustParam({ href: 'https://gun886.github.io/doomread/?v=123#/book/1' }, history)).toBe(true)
+    expect(calls).toEqual([[null, '', 'https://gun886.github.io/doomread/#/book/1']])
+    expect(stripCacheBustParam({ href: 'https://gun886.github.io/doomread/#/book/1' }, history)).toBe(false)
+    expect(calls).toHaveLength(1)
+  })
+})

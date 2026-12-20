@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // 新版 SW 激活时清掉旧版预缓存，避免旧 bundle 残留被命中
+          cleanupOutdatedCaches: true,
           // 展示版预缓存示例书，离线打开也能直接读；个人版按需缓存
           globPatterns: ['**/*.{js,css,html,svg,png,webp}', ...(demo ? ['samples/*'] : [])],
           // 生词核心块（存词/加密）两边都预缓存，离线也能存词；Gitee 同步传输
