@@ -1,7 +1,8 @@
-// 生词本：阅读时点词存生词，本机保存 + 用同步口令加密后经 GitHub Contents API
-// 写入私有仓库 gun886/doomread-vocab（每台设备一个文件 vocab/<deviceId>.json），
-// 手机上的背单词空间用同一口令 + token 拉取解密合并。口令和 token 只存本机，
-// 内容 AES-GCM 加密。离线先存本机，联网（保存时/打开时）自动补传。
+// 生词本：阅读时点词存生词，本机保存 + 用同步口令加密后经 Gitee Contents API
+// 写入用户自己账号下的私有仓库 doomread-vocab（每台设备一个文件
+// vocab/<deviceId>.json），手机上的背单词空间用同一口令 + 用户名 + token
+// 拉取解密合并。口令和 token 只存本机，内容 AES-GCM 加密。离线先存本机，
+// 联网（保存时/打开时）自动补传。选 Gitee 是因为文石连不了 VPN，国内直连。
 
 import { lowPerfDevice } from './perf'
 import { translateChunk } from './translate'
@@ -22,12 +23,13 @@ export interface SyncState {
   lastAttempt?: number
 }
 
-export const VOCAB_REPO = 'gun886/doomread-vocab'
-const GH_API = `https://api.github.com/repos/${VOCAB_REPO}/contents`
+export const VOCAB_REPO = 'doomread-vocab'
+const GITEE_API = 'https://gitee.com/api/v5/repos'
 const VOCAB_KEY = 'doomread:vocab'
 const DEVICE_KEY = 'doomread:deviceId'
 const PASS_KEY = 'doomread:syncPassphrase'
-const TOKEN_KEY = 'doomread:githubToken'
+const OWNER_KEY = 'doomread:giteeOwner'
+const TOKEN_KEY = 'doomread:giteeToken'
 const SYNC_KEY = 'doomread:vocabSync'
 const DICT_KEY = 'doomread:dictCache'
 /** 加密分片大小（与背单词空间协议一致） */
@@ -78,20 +80,54 @@ export function setPassphrase(p: string) {
   else localStorage.removeItem(PASS_KEY)
 }
 
-export function getGithubToken(): string {
+export function getGiteeOwner(): string {
+  return localStorage.getItem(OWNER_KEY) ?? ''
+}
+
+export function setGiteeOwner(v: string) {
+  const owner = extractOwner(v) ?? v.trim().replace(/^@/, '')
+  if (owner) localStorage.setItem(OWNER_KEY, owner)
+  else localStorage.removeItem(OWNER_KEY)
+}
+
+export function getGiteeToken(): string {
   return localStorage.getItem(TOKEN_KEY) ?? ''
 }
 
-export function setGithubToken(t: string) {
+export function setGiteeToken(t: string) {
   const token = extractToken(t) ?? t.trim()
   if (token) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
 }
 
-/** 从导入文件/粘贴文本里提取 GitHub token（fine-grained 或 classic） */
+const TOKEN_VALUE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,}$/
+
+function usableToken(v: string | undefined): string | undefined {
+  if (!v || !TOKEN_VALUE.test(v)) return undefined
+  if (/^x+$/i.test(v) || /^(your|example|placeholder)/i.test(v)) return undefined
+  return v
+}
+
+/** 从导入文件/粘贴文本里提取 Gitee 私人令牌：优先 `token:` 行的值，
+ *  其次独立成行的长令牌串 */
 export function extractToken(text: string): string | undefined {
-  const m = text.match(/github_pat_[A-Za-z0-9_]{20,}/) ?? text.match(/gh[pousr]_[A-Za-z0-9]{20,}/)
-  return m?.[0]
+  const labeled = text.match(/(?:^|\n)\s*(?:[-*]\s*)?token\s*[:：]\s*`?([A-Za-z0-9][A-Za-z0-9_-]*)/i)
+  const fromLabel = usableToken(labeled?.[1])
+  if (fromLabel) return fromLabel
+  for (const line of text.split('\n')) {
+    const v = line.trim().replace(/^[-*]\s*/, '').replace(/^`+|`+$/g, '')
+    if (v.length >= 24) {
+      const found = usableToken(v)
+      if (found) return found
+    }
+  }
+  return undefined
+}
+
+/** 从导入文件/粘贴文本里提取 Gitee 用户名（owner:/username:/用户名: 行） */
+export function extractOwner(text: string): string | undefined {
+  const m = text.match(/(?:^|\n)\s*(?:[-*]\s*)?(?:owner|username|用户名)\s*[:：]\s*`?@?([A-Za-z0-9][A-Za-z0-9_.-]*)/i)
+  return m?.[1]
 }
 
 export function loadSyncState(): SyncState {
@@ -284,44 +320,49 @@ export async function decryptVocab(passphrase: string, chunks: string[]): Promis
   return JSON.parse(dec.decode(plain)) as VocabEntry[]
 }
 
-function ghHeaders(token: string): Record<string, string> {
-  return {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
+function giteeError(status: number): Error {
+  if (status === 401) return new Error('Gitee token 无效或已过期，请在 Gitee 设置→私人令牌重新生成后导入')
+  if (status === 403) return new Error('Gitee 拒绝访问，请确认私人令牌勾了 projects 权限（仓库读写）')
+  if (status === 404) return new Error('找不到仓库 doomread-vocab，请确认 Gitee 用户名填对、已创建同名私有仓库')
+  if (status === 400) return new Error('Gitee 返回 400，请确认私有仓库 doomread-vocab 已创建（创建时可勾选初始化 README）')
+  if (status === 409 || status === 422) return new Error('同步版本冲突，请稍后再点立即同步')
+  return new Error(`Gitee 同步返回 ${status}`)
+}
+
+/** 网络层失败（连不上）和 Gitee 返回错误状态分开提示 */
+async function giteeFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch {
+    throw new Error('连不上 Gitee（网络问题），生词先存在本机，联网后打开应用或点立即同步补传')
   }
 }
 
-function ghError(status: number): Error {
-  if (status === 401) return new Error('GitHub token 无效或已过期，请重新生成后导入')
-  if (status === 403) return new Error('GitHub 拒绝访问，请确认 token 已授权 doomread-vocab 仓库的 Contents 读写')
-  if (status === 404) return new Error('找不到私有仓库 doomread-vocab，请确认已创建且 token 已授权该仓库')
-  if (status === 409 || status === 422) return new Error('同步版本冲突，请稍后再点立即同步')
-  return new Error(`GitHub 同步返回 ${status}`)
-}
-
-/** 写入本机设备的加密生词文件；sha 校验防并发覆盖，冲突时重新取 sha 重试一次 */
-async function ghPutVocab(token: string, payload: string): Promise<void> {
+/** 写入本机设备的加密生词文件：文件不存在 POST 新建，存在 PUT+sha 更新；
+ *  冲突时重新取 sha 重试一次。access_token 放 query/body，不用 Authorization 头 */
+async function giteePutVocab(owner: string, token: string, payload: string): Promise<void> {
   const path = `vocab/${deviceId()}.json`
-  const url = `${GH_API}/${path}`
+  const url = `${GITEE_API}/${encodeURIComponent(owner)}/${VOCAB_REPO}/contents/${path}`
   for (let attempt = 0; attempt < 2; attempt++) {
     let sha: string | undefined
-    const getRes = await fetch(url, { headers: ghHeaders(token) })
+    const getRes = await giteeFetch(`${url}?access_token=${encodeURIComponent(token)}`)
     if (getRes.ok) sha = ((await getRes.json()) as { sha?: string }).sha
-    else if (getRes.status !== 404) throw ghError(getRes.status)
-    // 404 可能是文件不存在（首次同步，正常）或仓库不存在/未授权（PUT 时会再报错区分）
-    const putRes = await fetch(url, {
-      method: 'PUT',
-      headers: { ...ghHeaders(token), 'Content-Type': 'application/json' },
+    else if (getRes.status !== 404) throw giteeError(getRes.status)
+    // 404 可能是文件不存在（首次同步，正常）或用户名/仓库不对（写入时会再报错区分）
+    const writeRes = await giteeFetch(url, {
+      method: sha ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        access_token: token,
         message: `vocab sync from ${deviceLabel()}`,
         content: toB64(enc.encode(payload)),
         ...(sha ? { sha } : {}),
       }),
     })
-    if (putRes.ok) return
-    if ((putRes.status === 409 || putRes.status === 422) && attempt === 0) continue
-    throw ghError(putRes.status)
+    if (writeRes.ok) return
+    // 400/409/422 多半是文件已存在或 sha 过期（并发写入），重取 sha 再试一次
+    if ((writeRes.status === 400 || writeRes.status === 409 || writeRes.status === 422) && attempt === 0) continue
+    throw giteeError(writeRes.status)
   }
 }
 
@@ -333,17 +374,19 @@ export function syncVocab(): Promise<boolean> {
   if (syncing) return syncing
   syncing = (async () => {
     const passphrase = getPassphrase()
-    const token = getGithubToken()
+    const owner = getGiteeOwner()
+    const token = getGiteeToken()
     const list = loadVocab()
     if (list.length === 0) return false
     const state = loadSyncState()
     state.lastAttempt = Date.now()
     try {
       if (!passphrase) throw new Error('还没设同步口令')
-      if (!token) throw new Error('还没导入 GitHub token')
+      if (!owner) throw new Error('还没填 Gitee 用户名')
+      if (!token) throw new Error('还没导入 Gitee token')
       const chunks = await encryptVocab(passphrase, list)
       const payload = JSON.stringify({ version: 1, device: deviceLabel(), updatedAt: Date.now(), count: list.length, chunks })
-      await ghPutVocab(token, payload)
+      await giteePutVocab(owner, token, payload)
       state.lastOk = Date.now()
       state.lastError = undefined
       saveSyncState(state)
@@ -361,6 +404,6 @@ export function syncVocab(): Promise<boolean> {
 
 /** 打开应用时：补词义 + 重传续期（失败只记状态，不打扰阅读） */
 export function vocabOnOpen(translateEmail = '') {
-  if (!getPassphrase() || !getGithubToken() || loadVocab().length === 0) return
+  if (!getPassphrase() || !getGiteeOwner() || !getGiteeToken() || loadVocab().length === 0) return
   void fillMissingMeanings(translateEmail).then(() => syncVocab())
 }

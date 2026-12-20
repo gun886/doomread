@@ -11,7 +11,7 @@ import { BackIcon, CloseIcon, HomeIcon, MenuIcon, RefreshIcon, SettingsIcon } fr
 import { refreshApp } from '../app/refresh'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
-import { extractToken, getGithubToken, getPassphrase, loadSyncState, loadVocab, setGithubToken, setPassphrase, syncVocab } from '../app/vocab'
+import { extractOwner, extractToken, getGiteeOwner, getGiteeToken, getPassphrase, loadSyncState, loadVocab, setGiteeOwner, setGiteeToken, setPassphrase, syncVocab } from '../app/vocab'
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -227,7 +227,8 @@ function VocabSyncRow() {
   const toast = useToast()
   const tokenFile = useRef<HTMLInputElement>(null)
   const [pass, setPass] = useState(getPassphrase())
-  const [token, setToken] = useState(getGithubToken())
+  const [owner, setOwner] = useState(getGiteeOwner())
+  const [token, setToken] = useState(getGiteeToken())
   const [, force] = useState(0)
   useEffect(() => {
     const on = () => force((n) => n + 1)
@@ -259,11 +260,27 @@ function VocabSyncRow() {
       />
       <input
         className="text-input"
+        type="text"
+        value={owner}
+        onChange={(e) => {
+          setOwner(e.target.value)
+          setGiteeOwner(e.target.value)
+        }}
+        onBlur={() => void syncVocab()}
+        placeholder={t('vocabOwnerPlaceholder')}
+        aria-label={t('vocabOwner')}
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      <input
+        className="text-input"
         type="password"
         value={token}
         onChange={(e) => {
           setToken(e.target.value)
-          setGithubToken(e.target.value)
+          setGiteeToken(e.target.value)
         }}
         onBlur={() => void syncVocab()}
         placeholder={t('vocabTokenPlaceholder')}
@@ -288,13 +305,21 @@ function VocabSyncRow() {
             const file = e.target.files?.[0]
             e.target.value = ''
             if (!file) return
-            const found = extractToken(await file.text())
-            if (!found) {
+            const text = await file.text()
+            const foundToken = extractToken(text)
+            const foundOwner = extractOwner(text)
+            if (!foundToken && !foundOwner) {
               toast(t('vocabTokenNotFound'))
               return
             }
-            setToken(found)
-            setGithubToken(found)
+            if (foundOwner) {
+              setOwner(foundOwner)
+              setGiteeOwner(foundOwner)
+            }
+            if (foundToken) {
+              setToken(foundToken)
+              setGiteeToken(foundToken)
+            }
             toast(t('vocabTokenImported'))
             void syncVocab()
           }}
