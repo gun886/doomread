@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHUNK_SIZE, decryptVocab, encryptVocab, extractWord, keyPrefix, sentenceAround, type VocabEntry } from './vocab'
+import { CHUNK_SIZE, decryptVocab, encryptVocab, extractToken, extractWord, keyPrefix, sentenceAround, type VocabEntry } from './vocab'
 
 describe('extractWord', () => {
   it('提取点击处的英文词', () => {
@@ -56,5 +56,19 @@ describe('加密同步协议', () => {
     const chunks = await encryptVocab('pass', big)
     expect(chunks.length).toBeGreaterThan(1)
     await expect(decryptVocab('pass', chunks)).resolves.toEqual(big)
+  })
+})
+
+describe('extractToken', () => {
+  it('从 MD 文件文本里提取 fine-grained token', () => {
+    const fake = 'github_pat_11ABCDEFG0aBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890'
+    expect(extractToken(`# token\n\n${fake}\n`)).toBe(fake)
+  })
+  it('提取 classic token', () => {
+    const fake = 'ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890'
+    expect(extractToken(`token: ${fake}`)).toBe(fake)
+  })
+  it('没填 token 时返回 undefined', () => {
+    expect(extractToken('# 把 token 填在这里')).toBeUndefined()
   })
 })

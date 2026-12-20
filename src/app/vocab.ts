@@ -1,6 +1,7 @@
-// 生词本：阅读时点词存生词，本机保存 + 用同步口令加密上传到 KVdb 中转，
-// 手机上的背单词空间用同一口令拉取合并。口令只存本机，内容 AES-GCM 加密，
-// key 名由口令哈希派生。离线先存本机，联网（保存时/打开时）自动补传续期。
+// 生词本：阅读时点词存生词，本机保存 + 用同步口令加密后经 GitHub Contents API
+// 写入私有仓库 gun886/doomread-vocab（每台设备一个文件 vocab/<deviceId>.json），
+// 手机上的背单词空间用同一口令 + token 拉取解密合并。口令和 token 只存本机，
+// 内容 AES-GCM 加密。离线先存本机，联网（保存时/打开时）自动补传。
 
 import { lowPerfDevice } from './perf'
 import { translateChunk } from './translate'
@@ -21,14 +22,15 @@ export interface SyncState {
   lastAttempt?: number
 }
 
-const BUCKET = 'C6PGXzjj2YZoSi8wteqA8q'
-const KVDB = `https://kvdb.io/${BUCKET}`
+export const VOCAB_REPO = 'gun886/doomread-vocab'
+const GH_API = `https://api.github.com/repos/${VOCAB_REPO}/contents`
 const VOCAB_KEY = 'doomread:vocab'
 const DEVICE_KEY = 'doomread:deviceId'
 const PASS_KEY = 'doomread:syncPassphrase'
+const TOKEN_KEY = 'doomread:githubToken'
 const SYNC_KEY = 'doomread:vocabSync'
 const DICT_KEY = 'doomread:dictCache'
-/** 单个 KVdb 值上限 16KB，base64 分片控制在 12KB 以内 */
+/** 加密分片大小（与背单词空间协议一致） */
 export const CHUNK_SIZE = 12000
 
 export function deviceId(): string {
@@ -74,6 +76,22 @@ export function getPassphrase(): string {
 export function setPassphrase(p: string) {
   if (p) localStorage.setItem(PASS_KEY, p)
   else localStorage.removeItem(PASS_KEY)
+}
+
+export function getGithubToken(): string {
+  return localStorage.getItem(TOKEN_KEY) ?? ''
+}
+
+export function setGithubToken(t: string) {
+  const token = extractToken(t) ?? t.trim()
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
+
+/** 从导入文件/粘贴文本里提取 GitHub token（fine-grained 或 classic） */
+export function extractToken(text: string): string | undefined {
+  const m = text.match(/github_pat_[A-Za-z0-9_]{20,}/) ?? text.match(/gh[pousr]_[A-Za-z0-9]{20,}/)
+  return m?.[0]
 }
 
 export function loadSyncState(): SyncState {
@@ -266,36 +284,66 @@ export async function decryptVocab(passphrase: string, chunks: string[]): Promis
   return JSON.parse(dec.decode(plain)) as VocabEntry[]
 }
 
-async function kvSet(key: string, value: string): Promise<void> {
-  const res = await fetch(`${KVDB}/${encodeURIComponent(key)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body: value,
-  })
-  if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    throw new Error(body.includes('not verified') ? '邮箱未验证' : `同步服务返回 ${res.status}`)
+function ghHeaders(token: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  }
+}
+
+function ghError(status: number): Error {
+  if (status === 401) return new Error('GitHub token 无效或已过期，请重新生成后导入')
+  if (status === 403) return new Error('GitHub 拒绝访问，请确认 token 已授权 doomread-vocab 仓库的 Contents 读写')
+  if (status === 404) return new Error('找不到私有仓库 doomread-vocab，请确认已创建且 token 已授权该仓库')
+  if (status === 409 || status === 422) return new Error('同步版本冲突，请稍后再点立即同步')
+  return new Error(`GitHub 同步返回 ${status}`)
+}
+
+/** 写入本机设备的加密生词文件；sha 校验防并发覆盖，冲突时重新取 sha 重试一次 */
+async function ghPutVocab(token: string, payload: string): Promise<void> {
+  const path = `vocab/${deviceId()}.json`
+  const url = `${GH_API}/${path}`
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let sha: string | undefined
+    const getRes = await fetch(url, { headers: ghHeaders(token) })
+    if (getRes.ok) sha = ((await getRes.json()) as { sha?: string }).sha
+    else if (getRes.status !== 404) throw ghError(getRes.status)
+    // 404 可能是文件不存在（首次同步，正常）或仓库不存在/未授权（PUT 时会再报错区分）
+    const putRes = await fetch(url, {
+      method: 'PUT',
+      headers: { ...ghHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `vocab sync from ${deviceLabel()}`,
+        content: toB64(enc.encode(payload)),
+        ...(sha ? { sha } : {}),
+      }),
+    })
+    if (putRes.ok) return
+    if ((putRes.status === 409 || putRes.status === 422) && attempt === 0) continue
+    throw ghError(putRes.status)
   }
 }
 
 let syncing: Promise<boolean> | null = null
 
-/** 上传本机全部生词（加密分片 + meta 最后写）。无口令/无生词时跳过。
+/** 上传本机全部生词（口令加密后写入私有仓库的本机文件）。无口令/token/生词时跳过并记状态。
  *  返回是否成功；状态写入 localStorage 供设置面板显示，失败不静默。 */
 export function syncVocab(): Promise<boolean> {
   if (syncing) return syncing
   syncing = (async () => {
     const passphrase = getPassphrase()
+    const token = getGithubToken()
     const list = loadVocab()
-    if (!passphrase || list.length === 0) return false
+    if (list.length === 0) return false
     const state = loadSyncState()
     state.lastAttempt = Date.now()
     try {
-      const prefix = await keyPrefix(passphrase)
+      if (!passphrase) throw new Error('还没设同步口令')
+      if (!token) throw new Error('还没导入 GitHub token')
       const chunks = await encryptVocab(passphrase, list)
-      const id = deviceId()
-      for (let i = 0; i < chunks.length; i++) await kvSet(`${prefix}${id}:${i}`, chunks[i])
-      await kvSet(`${prefix}${id}:meta`, JSON.stringify({ chunks: chunks.length, updatedAt: Date.now(), count: list.length }))
+      const payload = JSON.stringify({ version: 1, device: deviceLabel(), updatedAt: Date.now(), count: list.length, chunks })
+      await ghPutVocab(token, payload)
       state.lastOk = Date.now()
       state.lastError = undefined
       saveSyncState(state)
@@ -313,6 +361,6 @@ export function syncVocab(): Promise<boolean> {
 
 /** 打开应用时：补词义 + 重传续期（失败只记状态，不打扰阅读） */
 export function vocabOnOpen(translateEmail = '') {
-  if (!getPassphrase() || loadVocab().length === 0) return
+  if (!getPassphrase() || !getGithubToken() || loadVocab().length === 0) return
   void fillMissingMeanings(translateEmail).then(() => syncVocab())
 }

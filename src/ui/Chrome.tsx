@@ -10,7 +10,7 @@ import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
 import { BackIcon, CloseIcon, HomeIcon, MenuIcon, SettingsIcon } from './icons'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
-import { getPassphrase, loadSyncState, loadVocab, setPassphrase, syncVocab } from '../app/vocab'
+import { extractToken, getGithubToken, getPassphrase, loadSyncState, loadVocab, setGithubToken, setPassphrase, syncVocab } from '../app/vocab'
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -209,7 +209,10 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
 /** 生词同步：输一次口令，之后存词自动加密上传；状态可见，失败不静默 */
 function VocabSyncRow() {
   const t = useT()
+  const toast = useToast()
+  const tokenFile = useRef<HTMLInputElement>(null)
   const [pass, setPass] = useState(getPassphrase())
+  const [token, setToken] = useState(getGithubToken())
   const [, force] = useState(0)
   useEffect(() => {
     const on = () => force((n) => n + 1)
@@ -239,12 +242,48 @@ function VocabSyncRow() {
         aria-label={t('vocabSync')}
         autoComplete="off"
       />
+      <input
+        className="text-input"
+        type="password"
+        value={token}
+        onChange={(e) => {
+          setToken(e.target.value)
+          setGithubToken(e.target.value)
+        }}
+        onBlur={() => void syncVocab()}
+        placeholder={t('vocabTokenPlaceholder')}
+        aria-label={t('vocabToken')}
+        autoComplete="off"
+      />
       <p className="settings-hint">{t('vocabSyncHint')}</p>
       <p className="settings-hint">{status}</p>
       <div className="presets">
+        <button className="chip" onClick={() => tokenFile.current?.click()}>
+          {t('vocabTokenImport')}
+        </button>
         <button className="chip" onClick={() => void syncVocab()}>
           {t('vocabSyncNow')}
         </button>
+        <input
+          ref={tokenFile}
+          type="file"
+          accept=".md,.txt,text/markdown,text/plain"
+          hidden
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (!file) return
+            const found = extractToken(await file.text())
+            if (!found) {
+              toast(t('vocabTokenNotFound'))
+              return
+            }
+            setToken(found)
+            setGithubToken(found)
+            toast(t('vocabTokenImported'))
+            void syncVocab()
+          }}
+        />
       </div>
     </div>
   )
