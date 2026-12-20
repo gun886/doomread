@@ -1,4 +1,4 @@
-// 手动刷新拉新版本：只清代码缓存（Cache Storage + service worker），
+// 手动刷新拉新版本（部署验证：全 Gitee 版）：只清代码缓存（Cache Storage + service worker），
 // 绝不碰 localStorage / IndexedDB——书、进度、高亮、生词、打卡都在那里。
 //
 // 为什么必须带 cache-bust 参数重载：GitHub Pages 的 index.html 带
