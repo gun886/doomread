@@ -478,24 +478,10 @@ function Thread({ lb, chapter, at }: { lb: LoadedBook; chapter: number; at?: num
     }
   }
 
-  // 稳定回调：滚动时 Thread 重渲染不连带重渲染陪读条（墨水屏友好）
-  const companionGetPos = useCallback(() => topPos() ?? current.current, [topPos])
-  const companionSaveHere = useCallback(() => {
-    const pos = topPos() ?? current.current
-    if (pos !== undefined) saveProgress(lb, pos)
-  }, [lb, topPos, saveProgress])
-
   const next = chapter + 1 < lb.book.chapters.length ? chapter + 1 : undefined
   return (
     <ReaderProvider lb={lb} jumpTo={jumpTo} startQuote={startQuote} quote={range ? quote : undefined}>
-      <ChapterCompanion
-        lb={lb}
-        chapter={chapter}
-        getPos={companionGetPos}
-        scrollToPos={scrollToPos}
-        saveHere={companionSaveHere}
-        hidden={!!range}
-      />
+      <ChapterCompanion lb={lb} chapter={chapter} />
       <div ref={listRef} className="thread" style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map((item) => {
           const post = posts[item.index]
