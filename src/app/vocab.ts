@@ -21,7 +21,7 @@ export interface SyncState {
   lastAttempt?: number
 }
 
-const BUCKET = 'CrTsiAT3hZHpehjA3kigXB'
+const BUCKET = 'C6PGXzjj2YZoSi8wteqA8q'
 const KVDB = `https://kvdb.io/${BUCKET}`
 const VOCAB_KEY = 'doomread:vocab'
 const DEVICE_KEY = 'doomread:deviceId'
