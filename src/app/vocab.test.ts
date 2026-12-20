@@ -3,14 +3,12 @@ import {
   CHUNK_SIZE,
   decryptVocab,
   encryptVocab,
-  extractOwner,
   extractToken,
   extractWord,
   keyPrefix,
   loadSyncState,
   sentenceAround,
-  setGiteeOwner,
-  setGiteeToken,
+  setGithubToken,
   setPassphrase,
   syncVocab,
   type VocabEntry,
@@ -92,18 +90,7 @@ describe('extractToken', () => {
   })
 })
 
-describe('extractOwner', () => {
-  it('解析 owner:/username:/用户名: 行', () => {
-    expect(extractOwner('owner: fakeuser\ntoken: fake-token-00000000000000000000')).toBe('fakeuser')
-    expect(extractOwner('username: @fake-user')).toBe('fake-user')
-    expect(extractOwner('用户名：fakeuser')).toBe('fakeuser')
-  })
-  it('没填用户名时返回 undefined', () => {
-    expect(extractOwner('# 把用户名填在这里')).toBeUndefined()
-  })
-})
-
-describe('Gitee 同步写入', () => {
+describe('GitHub 同步写入', () => {
   const store = new Map<string, string>()
 
   function setup() {
@@ -115,8 +102,7 @@ describe('Gitee 同步写入', () => {
     })
     vi.stubGlobal('window', { dispatchEvent: () => true })
     setPassphrase('test-passphrase')
-    setGiteeOwner('fakeuser')
-    setGiteeToken('fake-token-00000000000000000000')
+    setGithubToken('github_pat_fakefakefakefakefakefake')
     store.set(
       'doomread:vocab',
       JSON.stringify([{ word: 'serendipity', sentence: 'A moment of serendipity.', bookTitle: 'Test', savedAt: 1, device: '手机' }]),
@@ -125,7 +111,7 @@ describe('Gitee 同步写入', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('首次同步文件不存在时 POST 新建，token 放 body 不用 Authorization 头', async () => {
+  it('首次同步文件不存在时 PUT 新建，token 放 Authorization 头不进 URL/body', async () => {
     setup()
     const calls: { url: string; init?: RequestInit }[] = []
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -135,16 +121,14 @@ describe('Gitee 同步写入', () => {
         : { ok: true, status: 201, json: async () => ({}) }
     })
     await expect(syncVocab()).resolves.toBe(true)
-    expect(store.get('doomread:giteeOwner')).toBe('fakeuser')
-    expect(store.get('doomread:giteeToken')).toBe('fake-token-00000000000000000000')
-    expect(store.has('doomread:githubToken')).toBe(false)
-    expect(calls[0].url).toContain('https://gitee.com/api/v5/repos/fakeuser/doomread-vocab/contents/vocab/')
-    expect(calls[0].url).toContain('access_token=fake-token-00000000000000000000')
-    expect(calls[1].init?.method).toBe('POST')
+    expect(store.get('doomread:githubToken')).toBe('github_pat_fakefakefakefakefakefake')
+    expect(calls[0].url).toContain('https://api.github.com/repos/gun886/doomread-vocab/contents/vocab/')
+    expect(calls[0].url).not.toContain('github_pat_')
+    expect(calls[1].init?.method).toBe('PUT')
     const body = JSON.parse(String(calls[1].init?.body)) as Record<string, unknown>
-    expect(body.access_token).toBe('fake-token-00000000000000000000')
     expect(body.sha).toBeUndefined()
-    expect(JSON.stringify(calls[1].init?.headers)).not.toContain('Authorization')
+    expect(JSON.stringify(body)).not.toContain('github_pat_')
+    expect(JSON.stringify(calls[1].init?.headers)).toContain('Bearer github_pat_')
     expect(loadSyncState().lastOk).toBeGreaterThan(0)
   })
 
@@ -167,13 +151,13 @@ describe('Gitee 同步写入', () => {
     setup()
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 401, json: async () => ({}) }))
     await expect(syncVocab()).resolves.toBe(false)
-    expect(loadSyncState().lastError).toContain('Gitee token 无效')
+    expect(loadSyncState().lastError).toContain('GitHub token 无效')
 
     setup()
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('Failed to fetch')
     })
     await expect(syncVocab()).resolves.toBe(false)
-    expect(loadSyncState().lastError).toContain('连不上 Gitee')
+    expect(loadSyncState().lastError).toContain('连不上 GitHub')
   })
 })

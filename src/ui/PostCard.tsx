@@ -1,6 +1,6 @@
 // 帖子卡片，三种皮肤共用结构，样式由 CSS 区分。见 spec“帖子元数据槽位”“用户数据与锚定”“UI 设计规范”。
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { href } from '../app/router'
 import { useSettings, type Skin } from '../app/settings'
 import { useUserData } from '../app/userdata'
@@ -30,8 +30,10 @@ import { PostBody } from './PostBody'
 import { useReader } from './reader'
 import { domPointToBlock, RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
 import { useToast } from './toast'
-import { extractWord, sentenceAround } from '../app/vocab'
-import { WordCard, type WordTap } from './WordCard'
+import type { WordTap } from './WordCard'
+
+// 点词卡：手机存生词，文石只查释义；生词同步代码文石不加载
+const WordCard = lazy(() => import('./WordCard').then((m) => ({ default: m.WordCard })))
 
 interface Props {
   post: Post
@@ -211,8 +213,8 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
     if (active) setSpeechRate(rate)
   }
 
-  // 点正文里的英文词：弹小卡（存生词/听单词音/从这里朗读），文石只有词义和存生词；
-  // 点中文或空白处保持原行为（朗读或进章节）。
+  // 点正文里的英文词：弹小卡查释义；手机另可存生词，文石只查不存。
+  // 点中文或空白处保持原行为。
   // 有选区时不读也不跳走，保住划线/批注；多选引用模式下不读（整帖点击是勾选）。
   const onContentClick = (e: MouseEvent) => {
     if (selecting) return
@@ -225,13 +227,19 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
     if (sel && !sel.isCollapsed && sel.toString().trim()) return
     const at = clickBlockPoint(e)
     const block = at && blockById.get(at[0])
-    const found = block && at ? extractWord(block.text, at[1]) : undefined
-    if (found && block) {
-      setWordTap({
-        word: found.word,
-        sentence: sentenceAround(block.text, found.start, found.end),
-        bookTitle: lb.book.meta.title,
-        speechOffset: canListen ? clickTextOffset(e, doc) : undefined,
+    if (block && at && /[A-Za-z]/.test(block.text[Math.min(at[1], block.text.length - 1)] ?? '')) {
+      const offset = at[1]
+      const speechOffset = canListen ? clickTextOffset(e, doc) : undefined
+      void import('../app/lookup').then(({ extractWord, sentenceAround }) => {
+        const found = extractWord(block.text, offset)
+        if (found) {
+          setWordTap({
+            word: found.word,
+            sentence: sentenceAround(block.text, found.start, found.end),
+            bookTitle: lb.book.meta.title,
+            speechOffset,
+          })
+        }
       })
       return
     }
@@ -399,12 +407,14 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
         <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} onOpen={onOpen} />
       )}
       {wordTap && (
-        <WordCard
+        <Suspense fallback={null}>
+          <WordCard
           tap={wordTap}
           translateEmail={translateEmail}
           onReadFromHere={canListen ? (offset) => startSpeech(postId, doc, offset, speechRate) : undefined}
-          onClose={() => setWordTap(null)}
-        />
+            onClose={() => setWordTap(null)}
+          />
+        </Suspense>
       )}
     </>
   )

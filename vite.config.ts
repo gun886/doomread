@@ -42,6 +42,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // 展示版预缓存示例书，离线打开也能直接读；个人版按需缓存
           globPatterns: ['**/*.{js,css,html,svg,png,webp}', ...(demo ? ['samples/*'] : [])],
+          // 生词同步块只在手机用，不预缓存到文石，省内存；查词卡两边都用，照常预缓存
+          globIgnores: ['**/vocab-*.js', '**/VocabSync-*.js'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: demo
             ? []

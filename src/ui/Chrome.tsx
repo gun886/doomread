@@ -1,6 +1,6 @@
 // 阅读器自己的外围结构：顶栏、设置面板、目录栏 / 抽屉。不还原平台导航。
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { exportBackup, importBackup } from '../app/db'
 import type { LoadedBook } from '../app/library'
 import { useUserData } from '../app/userdata'
@@ -11,7 +11,10 @@ import { BackIcon, CloseIcon, HomeIcon, MenuIcon, RefreshIcon, SettingsIcon } fr
 import { refreshApp } from '../app/refresh'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
-import { extractOwner, extractToken, getGiteeOwner, getGiteeToken, getPassphrase, loadSyncState, loadVocab, setGiteeOwner, setGiteeToken, setPassphrase, syncVocab } from '../app/vocab'
+import { lowPerfDevice } from '../app/perf'
+
+// 生词同步只在手机：文石（低性能/墨水屏）不加载这块代码，省内存
+const VocabSyncRow = lazy(() => import('./VocabSync'))
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -214,116 +217,12 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </div>
-        <VocabSyncRow />
+        {!lowPerfDevice() && (
+          <Suspense fallback={null}>
+            <VocabSyncRow />
+          </Suspense>
+        )}
         <BackupRow />
-      </div>
-    </div>
-  )
-}
-
-/** 生词同步：输一次口令，之后存词自动加密上传；状态可见，失败不静默 */
-function VocabSyncRow() {
-  const t = useT()
-  const toast = useToast()
-  const tokenFile = useRef<HTMLInputElement>(null)
-  const [pass, setPass] = useState(getPassphrase())
-  const [owner, setOwner] = useState(getGiteeOwner())
-  const [token, setToken] = useState(getGiteeToken())
-  const [, force] = useState(0)
-  useEffect(() => {
-    const on = () => force((n) => n + 1)
-    window.addEventListener('doomread:vocab-sync', on)
-    return () => window.removeEventListener('doomread:vocab-sync', on)
-  }, [])
-  const state = loadSyncState()
-  const count = loadVocab().length
-  const status = state.lastError
-    ? t('vocabSyncFail', { msg: state.lastError, n: count })
-    : state.lastOk
-      ? t('vocabSyncOk', { time: new Date(state.lastOk).toLocaleString(), n: count })
-      : t('vocabSyncNone', { n: count })
-  return (
-    <div className="settings-row">
-      <div className="settings-label">{t('vocabSync')}</div>
-      <input
-        className="text-input"
-        type="password"
-        value={pass}
-        onChange={(e) => {
-          setPass(e.target.value)
-          setPassphrase(e.target.value.trim())
-        }}
-        onBlur={() => void syncVocab()}
-        placeholder={t('vocabSyncPlaceholder')}
-        aria-label={t('vocabSync')}
-        autoComplete="off"
-      />
-      <input
-        className="text-input"
-        type="text"
-        value={owner}
-        onChange={(e) => {
-          setOwner(e.target.value)
-          setGiteeOwner(e.target.value)
-        }}
-        onBlur={() => void syncVocab()}
-        placeholder={t('vocabOwnerPlaceholder')}
-        aria-label={t('vocabOwner')}
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-      />
-      <input
-        className="text-input"
-        type="password"
-        value={token}
-        onChange={(e) => {
-          setToken(e.target.value)
-          setGiteeToken(e.target.value)
-        }}
-        onBlur={() => void syncVocab()}
-        placeholder={t('vocabTokenPlaceholder')}
-        aria-label={t('vocabToken')}
-        autoComplete="off"
-      />
-      <p className="settings-hint">{t('vocabSyncHint')}</p>
-      <p className="settings-hint">{status}</p>
-      <div className="presets">
-        <button className="chip" onClick={() => tokenFile.current?.click()}>
-          {t('vocabTokenImport')}
-        </button>
-        <button className="chip" onClick={() => void syncVocab()}>
-          {t('vocabSyncNow')}
-        </button>
-        <input
-          ref={tokenFile}
-          type="file"
-          accept=".md,.txt,text/markdown,text/plain"
-          hidden
-          onChange={async (e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (!file) return
-            const text = await file.text()
-            const foundToken = extractToken(text)
-            const foundOwner = extractOwner(text)
-            if (!foundToken && !foundOwner) {
-              toast(t('vocabTokenNotFound'))
-              return
-            }
-            if (foundOwner) {
-              setOwner(foundOwner)
-              setGiteeOwner(foundOwner)
-            }
-            if (foundToken) {
-              setToken(foundToken)
-              setGiteeToken(foundToken)
-            }
-            toast(t('vocabTokenImported'))
-            void syncVocab()
-          }}
-        />
       </div>
     </div>
   )
