@@ -1,6 +1,6 @@
-// 生词同步设置行（文石）：同一同步口令 + Gitee 用户名/token，存词自动加密
-// 上传到 Gitee 私有仓库 doomread-vocab。手机走 VocabSync（GitHub），不加载
-// 这个模块。填好/导入后立即同步，本机已存的生词自动补传。
+// 生词同步设置行（手机+文石统一）：同一同步口令 + Gitee 用户名/token，
+// 存词自动加密上传到 Gitee 私有仓库 doomread-vocab。填好/导入后立即同步，
+// 本机已存的生词自动补传（手机旧口令/本机生词沿用，不丢词）。
 
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
@@ -8,7 +8,7 @@ import { useToast } from './toast'
 import { getPassphrase, loadSyncState, loadVocab, setPassphrase, syncVocab } from '../app/vocab'
 import { getGiteeOwner, getGiteeToken, parseGiteeConfig, setGiteeOwner, setGiteeToken } from '../app/vocabGitee'
 
-/** 生词同步（文石）：输一次口令+Gitee 用户名/token，之后存词自动加密上传；
+/** 生词同步：输一次口令+Gitee 用户名/token，之后存词自动加密上传；
  *  状态可见，失败不静默 */
 export default function VocabSyncGiteeRow() {
   const t = useT()

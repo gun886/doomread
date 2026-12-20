@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { decryptVocab, loadSyncState, setPassphrase, syncVocab } from './vocab'
-import { normalizeGiteeOwner, parseGiteeConfig, setGiteeOwner, setGiteeToken } from './vocabGitee'
+import { getGiteeOwner, normalizeGiteeOwner, parseGiteeConfig, setGiteeOwner, setGiteeToken } from './vocabGitee'
 
 const FAKE_TOKEN = 'fake-gitee-token-0000000000000000'
 
@@ -27,7 +27,7 @@ describe('parseGiteeConfig', () => {
   })
 })
 
-describe('文石 Gitee 同步写入', () => {
+describe('Gitee 同步写入（手机+文石统一）', () => {
   const store = new Map<string, string>()
 
   function setup(withConfig = true) {
@@ -102,7 +102,7 @@ describe('文石 Gitee 同步写入', () => {
     expect(putBody.sha).toBe('fakesha456')
   })
 
-  it('没填用户名/token 时不发请求，状态里说清缺什么', async () => {
+  it('用户名预填 gun886、没填 token 时不发请求，状态里说清缺什么', async () => {
     setup(false)
     let fetched = false
     vi.stubGlobal('fetch', async () => {
@@ -111,7 +111,8 @@ describe('文石 Gitee 同步写入', () => {
     })
     await expect(syncVocab()).resolves.toBe(false)
     expect(fetched).toBe(false)
-    expect(loadSyncState().lastError).toContain('还没填 Gitee 用户名')
+    expect(getGiteeOwner()).toBe('gun886')
+    expect(loadSyncState().lastError).toContain('还没导入 Gitee token')
   })
 
   it('401 提示 token 无效，仓库不存在和网络失败分别提示', async () => {
@@ -136,5 +137,43 @@ describe('文石 Gitee 同步写入', () => {
     })
     await expect(syncVocab()).resolves.toBe(false)
     expect(loadSyncState().lastError).toContain('连不上 Gitee')
+  })
+
+  it('手机：旧口令/本机生词沿用，用户名预填，只填 token 就补传全部到 Gitee', async () => {
+    vi.resetModules()
+    const store2 = new Map<string, string>([
+      // 手机旧版已设的口令和已存生词（存储 key 不变）
+      ['doomread:syncPassphrase', 'test-passphrase'],
+      [
+        'doomread:vocab',
+        JSON.stringify([{ word: 'serendipity', sentence: 'A moment of serendipity.', bookTitle: 'Test', savedAt: 1, device: '手机' }]),
+      ],
+    ])
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store2.get(k) ?? null,
+      setItem: (k: string, v: string) => void store2.set(k, v),
+      removeItem: (k: string) => void store2.delete(k),
+    })
+    vi.stubGlobal('window', { dispatchEvent: () => true, addEventListener: () => {} })
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' })
+    const vocab = await import('./vocab')
+    const gitee = await import('./vocabGitee')
+    expect(gitee.getGiteeOwner()).toBe('gun886')
+    gitee.setGiteeToken(FAKE_TOKEN)
+    const calls: { url: string; init?: RequestInit }[] = []
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      return calls.length === 1 ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, status: 201, json: async () => ({}) }
+    })
+    await expect(vocab.syncVocab()).resolves.toBe(true)
+    expect(calls[0].url).toContain('https://gitee.com/api/v5/repos/gun886/doomread-vocab/contents/vocab/phone-')
+    const body = JSON.parse(String(calls[1].init?.body)) as Record<string, unknown>
+    const payload = JSON.parse(Buffer.from(String(body.content), 'base64').toString('utf8')) as { device: string; count: number; chunks: string[] }
+    expect(payload.device).toBe('手机')
+    expect(payload.count).toBe(1)
+    const words = await vocab.decryptVocab('test-passphrase', payload.chunks)
+    expect(words.map((w) => w.word)).toEqual(['serendipity'])
+    // 本机生词没被动过
+    expect(JSON.parse(store2.get('doomread:vocab')!)).toHaveLength(1)
   })
 })

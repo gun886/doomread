@@ -8,7 +8,7 @@ import './styles/x.css'
 import './styles/weibo.css'
 
 markLowPerf()
-// 生词同步（手机 GitHub / 文石 Gitee）：已设口令且有生词才加载同步代码，
+// 生词同步（手机+文石统一 Gitee）：已设口令且有生词才加载同步代码，
 // 打开时补词义并重传续期；没设好的设备零负担（key 与 vocab.ts 一致）
 try {
   const hasWords = (localStorage.getItem('doomread:vocab') ?? '[]').length > 2

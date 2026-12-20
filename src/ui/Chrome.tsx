@@ -11,10 +11,9 @@ import { BackIcon, CloseIcon, HomeIcon, MenuIcon, RefreshIcon, SettingsIcon } fr
 import { refreshApp } from '../app/refresh'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
-import { lowPerfDevice } from '../app/perf'
 
-// 生词同步设置按设备二选一：手机 GitHub / 文石 Gitee，只加载本机那块，省内存
-const VocabSyncRow = lazy(() => (lowPerfDevice() ? import('./VocabSyncGitee') : import('./VocabSync')))
+// 生词同步设置（手机+文石统一 Gitee），懒加载省内存
+const VocabSyncRow = lazy(() => import('./VocabSyncGitee'))
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)

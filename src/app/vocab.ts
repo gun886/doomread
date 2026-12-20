@@ -1,8 +1,8 @@
 // 生词本核心：阅读时点词存生词，本机保存 + 用同步口令加密后写入私有仓库
 // doomread-vocab（每台设备一个文件 vocab/<deviceId>.json），背单词空间用同一
-// 口令解密两边合并。双路同步：手机走 GitHub（vocabGithub），文石连不了 VPN、
-// 直连 GitHub 失败，走 Gitee（vocabGitee）；两边的传输代码按设备动态加载，
-// 手机不加载 Gitee 代码、文石不加载 GitHub 代码。口令和 token 只存本机，
+// 口令解密两边合并。手机和文石统一走 Gitee（vocabGitee，国内直连不用 VPN），
+// 传输代码动态加载。口令和 token 只存本机（口令 key 与旧版一致，手机已设的
+// 口令和本机生词直接沿用，填好 Gitee 用户名/token 后自动补传，不丢词），
 // 内容 AES-GCM 加密。离线先存本机，联网（保存时/打开时/恢复联网时）自动补传。
 
 import { lowPerfDevice } from './perf'
@@ -87,11 +87,9 @@ function usableToken(v: string | undefined): string | undefined {
   return v
 }
 
-/** 从导入文件/粘贴文本里提取 token：优先 GitHub token 串，
- *  其次 `token:` 行的值，再其次独立成行的长令牌串 */
+/** 从导入文件/粘贴文本里提取 token：优先 `token:` 行的值，
+ *  再其次独立成行的长令牌串 */
 export function extractToken(text: string): string | undefined {
-  const gh = text.match(/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}/)
-  if (gh) return gh[0]
   const labeled = text.match(/(?:^|\n)\s*(?:[-*]\s*)?token\s*[:：]\s*`?([A-Za-z0-9][A-Za-z0-9_-]*)/i)
   const fromLabel = usableToken(labeled?.[1])
   if (fromLabel) return fromLabel
@@ -196,9 +194,9 @@ export async function decryptVocab(passphrase: string, chunks: string[]): Promis
   return JSON.parse(dec.decode(plain)) as VocabEntry[]
 }
 
-// ---------- 同步编排：传输层按设备二选一动态加载 ----------
+// ---------- 同步编排：传输层（Gitee）动态加载 ----------
 
-/** 传输层接口：手机 GitHub / 文石 Gitee 各一份，只加载本机那份 */
+/** 传输层接口：手机和文石同一份 Gitee 传输 */
 export interface VocabTransport {
   /** 还没填好时的提示（人话）；填好了返回 null */
   missingConfigError(): string | null
@@ -207,7 +205,7 @@ export interface VocabTransport {
 }
 
 async function loadTransport(): Promise<VocabTransport> {
-  return lowPerfDevice() ? import('./vocabGitee') : import('./vocabGithub')
+  return import('./vocabGitee')
 }
 
 let syncing: Promise<boolean> | null = null

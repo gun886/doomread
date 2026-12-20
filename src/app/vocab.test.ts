@@ -1,18 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  CHUNK_SIZE,
-  decryptVocab,
-  encryptVocab,
-  extractToken,
-  extractWord,
-  keyPrefix,
-  loadSyncState,
-  sentenceAround,
-  setPassphrase,
-  syncVocab,
-  type VocabEntry,
-} from './vocab'
-import { setGithubToken } from './vocabGithub'
+import { describe, expect, it } from 'vitest'
+import { CHUNK_SIZE, decryptVocab, encryptVocab, extractToken, extractWord, keyPrefix, sentenceAround, type VocabEntry } from './vocab'
 
 describe('extractWord', () => {
   it('提取点击处的英文词', () => {
@@ -87,77 +74,5 @@ describe('extractToken', () => {
     expect(extractToken('# 把 token 填在这里')).toBeUndefined()
     expect(extractToken('token: \n')).toBeUndefined()
     expect(extractToken('token: xxxxxxxxxxxxxxxx')).toBeUndefined()
-  })
-})
-
-describe('GitHub 同步写入', () => {
-  const store = new Map<string, string>()
-
-  function setup() {
-    store.clear()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-    })
-    vi.stubGlobal('window', { dispatchEvent: () => true })
-    setPassphrase('test-passphrase')
-    setGithubToken('github_pat_fakefakefakefakefakefake')
-    store.set(
-      'doomread:vocab',
-      JSON.stringify([{ word: 'serendipity', sentence: 'A moment of serendipity.', bookTitle: 'Test', savedAt: 1, device: '手机' }]),
-    )
-  }
-
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('首次同步文件不存在时 PUT 新建，token 放 Authorization 头不进 URL/body', async () => {
-    setup()
-    const calls: { url: string; init?: RequestInit }[] = []
-    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      calls.push({ url, init })
-      return calls.length === 1
-        ? { ok: false, status: 404, json: async () => ({}) }
-        : { ok: true, status: 201, json: async () => ({}) }
-    })
-    await expect(syncVocab()).resolves.toBe(true)
-    expect(store.get('doomread:githubToken')).toBe('github_pat_fakefakefakefakefakefake')
-    expect(calls[0].url).toContain('https://api.github.com/repos/gun886/doomread-vocab/contents/vocab/')
-    expect(calls[0].url).not.toContain('github_pat_')
-    expect(calls[1].init?.method).toBe('PUT')
-    const body = JSON.parse(String(calls[1].init?.body)) as Record<string, unknown>
-    expect(body.sha).toBeUndefined()
-    expect(JSON.stringify(body)).not.toContain('github_pat_')
-    expect(JSON.stringify(calls[1].init?.headers)).toContain('Bearer github_pat_')
-    expect(loadSyncState().lastOk).toBeGreaterThan(0)
-  })
-
-  it('文件已存在时 PUT+sha 更新', async () => {
-    setup()
-    const methods: string[] = []
-    let putBody: Record<string, unknown> = {}
-    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
-      methods.push(init?.method ?? 'GET')
-      if (!init?.method) return { ok: true, status: 200, json: async () => ({ sha: 'fakesha123' }) }
-      putBody = JSON.parse(String(init.body)) as Record<string, unknown>
-      return { ok: true, status: 200, json: async () => ({}) }
-    })
-    await expect(syncVocab()).resolves.toBe(true)
-    expect(methods).toEqual(['GET', 'PUT'])
-    expect(putBody.sha).toBe('fakesha123')
-  })
-
-  it('401 提示 token 无效，网络失败单独提示', async () => {
-    setup()
-    vi.stubGlobal('fetch', async () => ({ ok: false, status: 401, json: async () => ({}) }))
-    await expect(syncVocab()).resolves.toBe(false)
-    expect(loadSyncState().lastError).toContain('GitHub token 无效')
-
-    setup()
-    vi.stubGlobal('fetch', async () => {
-      throw new TypeError('Failed to fetch')
-    })
-    await expect(syncVocab()).resolves.toBe(false)
-    expect(loadSyncState().lastError).toContain('连不上 GitHub')
   })
 })

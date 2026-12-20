@@ -1,7 +1,7 @@
-// 文石生词同步传输层：Gitee Contents API 写入私有仓库 <用户名>/doomread-vocab。
-// 文石连不了 VPN、直连 GitHub 上传失败，Gitee 国内直连（CORS 已实测可行）。
-// 只在文石（低性能/墨水屏设备）动态加载，手机不加载这份代码。
-// 加密协议、payload 形状、文件路径与手机 GitHub 路完全一致，空间同一口令解密两边。
+// 生词同步传输层（手机+文石统一）：Gitee Contents API 写入私有仓库
+// <用户名>/doomread-vocab。Gitee 国内直连不用 VPN（CORS 已实测可行）。
+// 加密协议、payload 形状、文件路径（vocab/<deviceId>.json）不变，
+// 背单词空间同一口令解密两边合并。
 
 import { VOCAB_REPO, deviceId, deviceLabel, extractToken, textToB64 } from './vocab'
 
@@ -16,8 +16,11 @@ export function normalizeGiteeOwner(raw: string): string {
   return /^[A-Za-z0-9_.-]+$/.test(v) ? v : ''
 }
 
+/** 默认预填 Li 的 Gitee 用户名，少填一步；改了就存改后的，token 必须自己填/导入 */
+export const DEFAULT_GITEE_OWNER = 'gun886'
+
 export function getGiteeOwner(): string {
-  return localStorage.getItem(OWNER_KEY) ?? ''
+  return localStorage.getItem(OWNER_KEY) ?? DEFAULT_GITEE_OWNER
 }
 
 export function setGiteeOwner(raw: string) {

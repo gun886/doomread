@@ -1,4 +1,4 @@
-// 点词小卡：词义/音标 + 存生词（手机同步 GitHub、文石同步 Gitee）。
+// 点词小卡：词义/音标 + 存生词（手机和文石都同步 Gitee）。
 // 听单词音 / 从这里朗读只在手机（文石无朗读）。
 
 import { useEffect, useState } from 'react'
