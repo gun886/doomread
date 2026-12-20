@@ -30,6 +30,8 @@ import { PostBody } from './PostBody'
 import { useReader } from './reader'
 import { domPointToBlock, RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
 import { useToast } from './toast'
+import { extractWord, sentenceAround } from '../app/vocab'
+import { WordCard, type WordTap } from './WordCard'
 
 interface Props {
   post: Post
@@ -54,6 +56,7 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
   const toast = useToast()
   const t = useT()
   const [menu, setMenu] = useState(false)
+  const [wordTap, setWordTap] = useState<WordTap | null>(null)
 
   const noteNumbers = useMemo(() => new Map(post.footnotes.map((id, i) => [id, i + 1])), [post.footnotes])
   const range = useMemo(() => postRange(post, lb.index), [post, lb.index])
@@ -208,17 +211,34 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
     if (active) setSpeechRate(rate)
   }
 
-  // 点正文里的词：从那个词开始听读，不触发进章节；点空白处仍进章节。
+  // 点正文里的英文词：弹小卡（存生词/听单词音/从这里朗读），文石只有词义和存生词；
+  // 点中文或空白处保持原行为（朗读或进章节）。
   // 有选区时不读也不跳走，保住划线/批注；多选引用模式下不读（整帖点击是勾选）。
   const onContentClick = (e: MouseEvent) => {
     if (selecting) return
     const target = e.target as Element
-    if (!canListen || target.closest('a, button, [data-skip]') || !target.closest('[data-o]')) {
+    if (target.closest('a, button, [data-skip]') || !target.closest('[data-o]')) {
       onOpen?.()
       return
     }
     const sel = window.getSelection()
     if (sel && !sel.isCollapsed && sel.toString().trim()) return
+    const at = clickBlockPoint(e)
+    const block = at && blockById.get(at[0])
+    const found = block && at ? extractWord(block.text, at[1]) : undefined
+    if (found && block) {
+      setWordTap({
+        word: found.word,
+        sentence: sentenceAround(block.text, found.start, found.end),
+        bookTitle: lb.book.meta.title,
+        speechOffset: canListen ? clickTextOffset(e, doc) : undefined,
+      })
+      return
+    }
+    if (!canListen) {
+      onOpen?.()
+      return
+    }
     const offset = clickTextOffset(e, doc)
     if (offset === undefined) {
       onOpen?.()
@@ -377,6 +397,14 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
       </article>
       {bilingual && bilingualOn && !selecting && (
         <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} onOpen={onOpen} />
+      )}
+      {wordTap && (
+        <WordCard
+          tap={wordTap}
+          translateEmail={translateEmail}
+          onReadFromHere={canListen ? (offset) => startSpeech(postId, doc, offset, speechRate) : undefined}
+          onClose={() => setWordTap(null)}
+        />
       )}
     </>
   )
@@ -584,6 +612,29 @@ function SectionPost({ post, blockById }: { post: Post; blockById: Map<string, B
       </div>
     </>
   )
+}
+
+/** 点击处在块文本中的位置 [blockId, offset] */
+function clickBlockPoint(e: MouseEvent): [string, number] | undefined {
+  const d = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  }
+  let node: Node | undefined
+  let offset = 0
+  const range = d.caretRangeFromPoint?.(e.clientX, e.clientY)
+  if (range) {
+    node = range.startContainer
+    offset = range.startOffset
+  } else {
+    const pos = d.caretPositionFromPoint?.(e.clientX, e.clientY)
+    if (pos) {
+      node = pos.offsetNode
+      offset = pos.offset
+    }
+  }
+  if (!node || !(e.currentTarget as Element).contains(node)) return undefined
+  return domPointToBlock(node, offset)
 }
 
 /** 点击处文字在可朗读文本中的偏移；点不到正文文字时返回 undefined */

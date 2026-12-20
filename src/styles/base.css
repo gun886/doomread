@@ -1084,3 +1084,74 @@ html .thread .kind-reply.post .post-title {
   font-size: var(--body-font-size);
   line-height: calc(var(--body-font-size) * 1.55);
 }
+
+/* ---------- 点词小卡 ---------- */
+.wordcard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.wordcard {
+  background: var(--bg);
+  color: var(--text);
+  width: min(560px, 100%);
+  max-height: 70vh;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+}
+.wordcard-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wordcard-word {
+  font-size: 24px;
+  font-weight: 700;
+}
+.wordcard-phonetic {
+  color: var(--muted);
+  font-size: 15px;
+}
+.wordcard-close {
+  margin-left: auto;
+}
+.wordcard-meaning {
+  font-size: var(--body-font-size, 15px);
+  line-height: 1.6;
+  margin: 10px 0;
+}
+.wordcard-sentence {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  border-left: 3px solid var(--divider);
+  padding-left: 10px;
+  margin: 10px 0;
+}
+.wordcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.wordcard-actions .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+html.low-perf .wordcard {
+  box-shadow: none;
+  border-top: 2px solid var(--divider);
+}
+html.low-perf .wordcard-backdrop {
+  background: transparent;
+}

@@ -10,6 +10,7 @@ import { LOCALES, useT, type LangSetting, type MessageKey } from '../i18n'
 import { BackIcon, CloseIcon, HomeIcon, MenuIcon, SettingsIcon } from './icons'
 import { chapterLabel } from './labels'
 import { useToast } from './toast'
+import { getPassphrase, loadSyncState, loadVocab, setPassphrase, syncVocab } from '../app/vocab'
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -198,7 +199,52 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </div>
+        <VocabSyncRow />
         <BackupRow />
+      </div>
+    </div>
+  )
+}
+
+/** 生词同步：输一次口令，之后存词自动加密上传；状态可见，失败不静默 */
+function VocabSyncRow() {
+  const t = useT()
+  const [pass, setPass] = useState(getPassphrase())
+  const [, force] = useState(0)
+  useEffect(() => {
+    const on = () => force((n) => n + 1)
+    window.addEventListener('doomread:vocab-sync', on)
+    return () => window.removeEventListener('doomread:vocab-sync', on)
+  }, [])
+  const state = loadSyncState()
+  const count = loadVocab().length
+  const status = state.lastError
+    ? t('vocabSyncFail', { msg: state.lastError, n: count })
+    : state.lastOk
+      ? t('vocabSyncOk', { time: new Date(state.lastOk).toLocaleString(), n: count })
+      : t('vocabSyncNone', { n: count })
+  return (
+    <div className="settings-row">
+      <div className="settings-label">{t('vocabSync')}</div>
+      <input
+        className="text-input"
+        type="password"
+        value={pass}
+        onChange={(e) => {
+          setPass(e.target.value)
+          setPassphrase(e.target.value.trim())
+        }}
+        onBlur={() => void syncVocab()}
+        placeholder={t('vocabSyncPlaceholder')}
+        aria-label={t('vocabSync')}
+        autoComplete="off"
+      />
+      <p className="settings-hint">{t('vocabSyncHint')}</p>
+      <p className="settings-hint">{status}</p>
+      <div className="presets">
+        <button className="chip" onClick={() => void syncVocab()}>
+          {t('vocabSyncNow')}
+        </button>
       </div>
     </div>
   )
