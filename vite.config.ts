@@ -42,12 +42,19 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // 展示版预缓存示例书，离线打开也能直接读；个人版按需缓存
           globPatterns: ['**/*.{js,css,html,svg,png,webp}', ...(demo ? ['samples/*'] : [])],
-          // 生词同步块只在手机用，不预缓存到文石，省内存；查词卡两边都用，照常预缓存
-          globIgnores: ['**/vocab-*.js', '**/VocabSync-*.js'],
+          // 生词核心块（存词/加密）两边都预缓存，离线也能存词；同步传输与设置
+          // UI 按设备二选一（手机 GitHub / 文石 Gitee），不预缓存，免得文石下载
+          // GitHub 代码、手机下载 Gitee 代码。用到时加载并运行时缓存，之后离线可用
+          globIgnores: ['**/vocabGithub-*.js', '**/vocabGitee-*.js', '**/VocabSync*.js'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-          runtimeCaching: demo
-            ? []
-            : [{ urlPattern: /\/samples\//, handler: 'CacheFirst', options: { cacheName: 'samples' } }],
+          runtimeCaching: [
+            {
+              urlPattern: /\/(vocabGithub|vocabGitee|VocabSync\w*)-[^/]*\.js$/,
+              handler: 'CacheFirst',
+              options: { cacheName: 'vocab-sync-code' },
+            },
+            ...(demo ? [] : [{ urlPattern: /\/samples\//, handler: 'CacheFirst' as const, options: { cacheName: 'samples' } }]),
+          ],
         },
       }),
     ],

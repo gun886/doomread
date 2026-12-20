@@ -1,8 +1,9 @@
-// 生词本：阅读时点词存生词，本机保存 + 用同步口令加密后经 GitHub Contents API
-// 写入私有仓库 gun886/doomread-vocab（每台设备一个文件 vocab/<deviceId>.json），
-// 背单词空间用同一口令 + token 拉取解密合并。口令和 token 只存本机，内容
-// AES-GCM 加密。离线先存本机，联网（保存时/打开时）自动补传。
-// 生词只在手机标，文石纯看书不用填。
+// 生词本核心：阅读时点词存生词，本机保存 + 用同步口令加密后写入私有仓库
+// doomread-vocab（每台设备一个文件 vocab/<deviceId>.json），背单词空间用同一
+// 口令解密两边合并。双路同步：手机走 GitHub（vocabGithub），文石连不了 VPN、
+// 直连 GitHub 失败，走 Gitee（vocabGitee）；两边的传输代码按设备动态加载，
+// 手机不加载 Gitee 代码、文石不加载 GitHub 代码。口令和 token 只存本机，
+// 内容 AES-GCM 加密。离线先存本机，联网（保存时/打开时/恢复联网时）自动补传。
 
 import { lowPerfDevice } from './perf'
 import { lookupWord } from './lookup'
@@ -26,12 +27,9 @@ export interface SyncState {
 }
 
 export const VOCAB_REPO = 'doomread-vocab'
-export const VOCAB_OWNER = 'gun886'
-const GITHUB_API = `https://api.github.com/repos/${VOCAB_OWNER}/${VOCAB_REPO}/contents`
 const VOCAB_KEY = 'doomread:vocab'
 const DEVICE_KEY = 'doomread:deviceId'
 const PASS_KEY = 'doomread:syncPassphrase'
-const TOKEN_KEY = 'doomread:githubToken'
 const SYNC_KEY = 'doomread:vocabSync'
 /** 加密分片大小（与背单词空间协议一致） */
 export const CHUNK_SIZE = 12000
@@ -81,16 +79,6 @@ export function setPassphrase(p: string) {
   else localStorage.removeItem(PASS_KEY)
 }
 
-export function getGithubToken(): string {
-  return localStorage.getItem(TOKEN_KEY) ?? ''
-}
-
-export function setGithubToken(t: string) {
-  const token = extractToken(t) ?? t.trim()
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
-}
-
 const TOKEN_VALUE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,}$/
 
 function usableToken(v: string | undefined): string | undefined {
@@ -99,7 +87,7 @@ function usableToken(v: string | undefined): string | undefined {
   return v
 }
 
-/** 从导入文件/粘贴文本里提取 GitHub token：优先 github_pat_/ghp_ 串，
+/** 从导入文件/粘贴文本里提取 token：优先 GitHub token 串，
  *  其次 `token:` 行的值，再其次独立成行的长令牌串 */
 export function extractToken(text: string): string | undefined {
   const gh = text.match(/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}/)
@@ -151,10 +139,15 @@ export async function fillMissingMeanings(translateEmail = ''): Promise<void> {
 const enc = new TextEncoder()
 const dec = new TextDecoder()
 
-function toB64(bytes: Uint8Array): string {
+export function toB64(bytes: Uint8Array): string {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)
+}
+
+/** 文本 → base64（Contents API 的 content 字段用，UTF-8 安全） */
+export function textToB64(text: string): string {
+  return toB64(enc.encode(text))
 }
 
 function fromB64(b64: string): Uint8Array {
@@ -203,73 +196,46 @@ export async function decryptVocab(passphrase: string, chunks: string[]): Promis
   return JSON.parse(dec.decode(plain)) as VocabEntry[]
 }
 
-function githubError(status: number): Error {
-  if (status === 401) return new Error('GitHub token 无效或已过期，请重新生成后导入')
-  if (status === 403) return new Error('GitHub 拒绝访问，请确认 token 已授权 doomread-vocab 仓库且 Contents 是 Read and write')
-  if (status === 404) return new Error('找不到私有仓库 doomread-vocab，请确认仓库已创建、token 已授权这个仓库')
-  if (status === 409 || status === 422) return new Error('同步版本冲突，请稍后再点立即同步')
-  return new Error(`GitHub 同步返回 ${status}`)
+// ---------- 同步编排：传输层按设备二选一动态加载 ----------
+
+/** 传输层接口：手机 GitHub / 文石 Gitee 各一份，只加载本机那份 */
+export interface VocabTransport {
+  /** 还没填好时的提示（人话）；填好了返回 null */
+  missingConfigError(): string | null
+  /** 把加密后的 payload 写入私有仓库的本机文件 vocab/<deviceId>.json */
+  putVocabFile(payload: string): Promise<void>
 }
 
-/** 网络层失败（连不上）和 GitHub 返回错误状态分开提示 */
-async function githubFetch(url: string, token: string, init?: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        ...(init?.headers ?? {}),
-      },
-    })
-  } catch {
-    throw new Error('连不上 GitHub（网络问题），生词先存在本机，联网后打开应用或点立即同步补传')
-  }
-}
-
-/** 写入本机设备的加密生词文件：GitHub Contents API 统一 PUT，
- *  文件存在时带 sha 更新，冲突时重新取 sha 重试一次 */
-async function githubPutVocab(token: string, payload: string): Promise<void> {
-  const url = `${GITHUB_API}/vocab/${deviceId()}.json`
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let sha: string | undefined
-    const getRes = await githubFetch(url, token)
-    if (getRes.ok) sha = ((await getRes.json()) as { sha?: string }).sha
-    else if (getRes.status !== 404) throw githubError(getRes.status)
-    const writeRes = await githubFetch(url, token, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: `vocab sync from ${deviceLabel()}`,
-        content: toB64(enc.encode(payload)),
-        ...(sha ? { sha } : {}),
-      }),
-    })
-    if (writeRes.ok) return
-    if ((writeRes.status === 409 || writeRes.status === 422) && attempt === 0) continue
-    throw githubError(writeRes.status)
-  }
+async function loadTransport(): Promise<VocabTransport> {
+  return lowPerfDevice() ? import('./vocabGitee') : import('./vocabGithub')
 }
 
 let syncing: Promise<boolean> | null = null
 
-/** 上传本机全部生词（口令加密后写入私有仓库的本机文件）。无口令/token/生词时跳过并记状态。
- *  返回是否成功；状态写入 localStorage 供设置面板显示，失败不静默。 */
+/** 上传本机全部生词（口令加密后写入私有仓库的本机文件）。无生词时跳过；
+ *  没填口令/token 或失败都记状态。返回是否成功，失败不静默。 */
 export function syncVocab(): Promise<boolean> {
   if (syncing) return syncing
   syncing = (async () => {
     const passphrase = getPassphrase()
-    const token = getGithubToken()
     const list = loadVocab()
     if (list.length === 0) return false
     const state = loadSyncState()
     state.lastAttempt = Date.now()
     try {
       if (!passphrase) throw new Error('还没设同步口令')
-      if (!token) throw new Error('还没导入 GitHub token')
+      let transport: VocabTransport
+      try {
+        transport = await loadTransport()
+      } catch {
+        // 同步代码块没加载上（多半离线且还没缓存过）：生词已在本机，联网后补传
+        throw new Error('同步没连上网，生词先存在本机，联网后打开应用或点立即同步补传')
+      }
+      const missing = transport.missingConfigError()
+      if (missing) throw new Error(missing)
       const chunks = await encryptVocab(passphrase, list)
       const payload = JSON.stringify({ version: 1, device: deviceLabel(), updatedAt: Date.now(), count: list.length, chunks })
-      await githubPutVocab(token, payload)
+      await transport.putVocabFile(payload)
       state.lastOk = Date.now()
       state.lastError = undefined
       saveSyncState(state)
@@ -285,8 +251,15 @@ export function syncVocab(): Promise<boolean> {
   return syncing
 }
 
-/** 打开应用时：补词义 + 重传续期（失败只记状态，不打扰阅读） */
+let onlineHooked = false
+
+/** 打开应用时：补词义 + 重传续期（失败只记状态，不打扰阅读）。
+ *  离线时打开的，恢复联网自动补传一次。 */
 export function vocabOnOpen(translateEmail = '') {
-  if (!getPassphrase() || !getGithubToken() || loadVocab().length === 0) return
+  if (!getPassphrase() || loadVocab().length === 0) return
+  if (!onlineHooked && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    onlineHooked = true
+    window.addEventListener('online', () => void syncVocab())
+  }
   void fillMissingMeanings(translateEmail).then(() => syncVocab())
 }

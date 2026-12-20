@@ -8,11 +8,11 @@ import {
   keyPrefix,
   loadSyncState,
   sentenceAround,
-  setGithubToken,
   setPassphrase,
   syncVocab,
   type VocabEntry,
 } from './vocab'
+import { setGithubToken } from './vocabGithub'
 
 describe('extractWord', () => {
   it('提取点击处的英文词', () => {

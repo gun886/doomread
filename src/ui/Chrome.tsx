@@ -13,8 +13,8 @@ import { chapterLabel } from './labels'
 import { useToast } from './toast'
 import { lowPerfDevice } from '../app/perf'
 
-// 生词同步只在手机：文石（低性能/墨水屏）不加载这块代码，省内存
-const VocabSyncRow = lazy(() => import('./VocabSync'))
+// 生词同步设置按设备二选一：手机 GitHub / 文石 Gitee，只加载本机那块，省内存
+const VocabSyncRow = lazy(() => (lowPerfDevice() ? import('./VocabSyncGitee') : import('./VocabSync')))
 
 export function TopBar({ title, back, onMenu, home }: { title: string; back?: string; onMenu?: () => void; home?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -217,11 +217,9 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </div>
-        {!lowPerfDevice() && (
-          <Suspense fallback={null}>
-            <VocabSyncRow />
-          </Suspense>
-        )}
+        <Suspense fallback={null}>
+          <VocabSyncRow />
+        </Suspense>
         <BackupRow />
       </div>
     </div>

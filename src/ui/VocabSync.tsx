@@ -1,10 +1,11 @@
-// 生词同步设置行（仅手机）：口令 + GitHub token，存词自动加密上传。
-// 文石纯看书不加载这个模块，省内存。
+// 生词同步设置行（手机）：口令 + GitHub token，存词自动加密上传。
+// 文石走 VocabSyncGitee（Gitee），不加载这个模块，省内存。
 
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { useToast } from './toast'
-import { extractToken, getGithubToken, getPassphrase, loadSyncState, loadVocab, setGithubToken, setPassphrase, syncVocab } from '../app/vocab'
+import { extractToken, getPassphrase, loadSyncState, loadVocab, setPassphrase, syncVocab } from '../app/vocab'
+import { getGithubToken, setGithubToken } from '../app/vocabGithub'
 
 /** 生词同步：输一次口令，之后存词自动加密上传；状态可见，失败不静默 */
 export default function VocabSyncRow() {

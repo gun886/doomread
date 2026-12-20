@@ -1,9 +1,8 @@
-// 点词小卡：词义/音标。手机另有存生词 / 听单词音 / 从这里朗读；
-// 文石（低性能/墨水屏）只查释义，不存生词、不加载同步代码
+// 点词小卡：词义/音标 + 存生词（手机同步 GitHub、文石同步 Gitee）。
+// 听单词音 / 从这里朗读只在手机（文石无朗读）。
 
 import { useEffect, useState } from 'react'
 import { lookupWord, type DictResult } from '../app/lookup'
-import { lowPerfDevice } from '../app/perf'
 import { useT } from '../i18n'
 import { CloseIcon, SpeakerIcon } from './icons'
 import { useToast } from './toast'
@@ -41,7 +40,6 @@ export function WordCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tap.word])
 
-  const lookupOnly = lowPerfDevice()
   const save = async () => {
     const { addVocab, syncVocab } = await import('../app/vocab')
     const added = addVocab({
@@ -78,7 +76,6 @@ export function WordCard({
           {dict === null ? t('vocabLookingUp') : dict.meaning || t('vocabNoMeaning')}
         </p>
         {tap.sentence && <p className="wordcard-sentence">{tap.sentence}</p>}
-        {!lookupOnly && (
         <div className="wordcard-actions">
           <button className="chip active" onClick={() => void save()} disabled={saved}>
             {saved ? t('vocabSaved') : t('vocabSave')}
@@ -100,7 +97,6 @@ export function WordCard({
             </>
           )}
         </div>
-        )}
       </div>
     </div>
   )
