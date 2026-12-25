@@ -611,7 +611,16 @@ function Notes({ notes }: { notes: UserRecord[] }) {
 }
 
 function formatTime(time: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(time)
+  // 旧 WebView 的 Intl 可能不支持 dateStyle/timeStyle，抛错会整页白屏，这里兜底
+  try {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(time)
+  } catch {
+    try {
+      return new Date(time).toLocaleString(locale)
+    } catch {
+      return new Date(time).toLocaleString()
+    }
+  }
 }
 
 function SectionPost({ post, blockById }: { post: Post; blockById: Map<string, Block> }) {

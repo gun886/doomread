@@ -83,8 +83,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
     }
     apply()
-    mq.addEventListener('change', apply)
-    return () => mq.removeEventListener('change', apply)
+    // 旧浏览器 MediaQueryList 只有 addListener，没有 addEventListener
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', apply)
+      return () => mq.removeEventListener('change', apply)
+    }
+    mq.addListener(apply)
+    return () => mq.removeListener(apply)
   }, [settings.theme, settings.skin, settings.fontSize])
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))

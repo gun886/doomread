@@ -12,6 +12,125 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 白屏自愈看门狗（ES5，旧浏览器也能跑）：应用没挂载成功时，
+      // 清掉代码缓存 + 注销 service worker + 带 cache-bust 重载一次。
+      // 只清 Cache Storage，绝不碰 IndexedDB/localStorage 里的书、进度、生词。
+      // 30 分钟内只自动修一次，修不好就显示手动按钮和错误信息，不无限刷新。
+      (function () {
+        var started = Date.now()
+        var mounted = false
+        var errors = []
+        var healing = false
+        window.addEventListener(
+          'error',
+          function (e) {
+            var msg = ''
+            if (e && e.target && (e.target.src || e.target.href)) msg = '加载失败: ' + (e.target.src || e.target.href)
+            else if (e && e.message) msg = String(e.message)
+            if (msg && errors.length < 3) errors.push(msg)
+          },
+          true,
+        )
+        function rootEmpty() {
+          var r = document.getElementById('root')
+          return !r || r.childNodes.length === 0
+        }
+        function showRecovery() {
+          if (document.getElementById('doomread-recovery')) return
+          var box = document.createElement('div')
+          box.id = 'doomread-recovery'
+          box.setAttribute(
+            'style',
+            'position:fixed;inset:0;background:#fff;color:#111;padding:48px 24px;font-family:sans-serif;font-size:17px;line-height:1.7;z-index:99999',
+          )
+          var html =
+            '<p style="font-size:20px;font-weight:bold">DoomRead 没打开</p>' +
+            '<p>书和进度都还在设备里，没丢。点下面按钮清掉旧代码缓存重新加载（不会删书）。</p>'
+          if (errors.length) html += '<p style="color:#888;font-size:13px;word-break:break-all">' + errors.join('<br>') + '</p>'
+          box.innerHTML = html
+          var btn = document.createElement('button')
+          btn.textContent = '修复并重新打开'
+          btn.setAttribute(
+            'style',
+            'font-size:18px;padding:14px 28px;border:2px solid #111;border-radius:12px;background:#111;color:#fff',
+          )
+          btn.onclick = function () {
+            heal(true)
+          }
+          box.appendChild(btn)
+          document.body.appendChild(box)
+        }
+        function heal(force) {
+          if (healing) return
+          var now = Date.now()
+          var last = 0
+          try {
+            last = Number(localStorage.getItem('doomread:healAt') || 0)
+          } catch (e) {}
+          if (!force && now - last < 30 * 60 * 1000) {
+            showRecovery()
+            return
+          }
+          healing = true
+          try {
+            localStorage.setItem('doomread:healAt', String(now))
+          } catch (e) {}
+          var jobs = []
+          try {
+            if (window.caches && caches.keys) {
+              jobs.push(
+                caches.keys().then(function (names) {
+                  return Promise.all(
+                    names.map(function (n) {
+                      return caches.delete(n)
+                    }),
+                  )
+                }),
+              )
+            }
+          } catch (e) {}
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(
+                    regs.map(function (r) {
+                      return r.unregister()
+                    }),
+                  )
+                }),
+              )
+            }
+          } catch (e) {}
+          var done = false
+          function reload() {
+            if (done) return
+            done = true
+            var sep = location.search ? '&' : '?'
+            location.replace(location.pathname + location.search + sep + 'v=' + now + location.hash)
+          }
+          setTimeout(reload, 4000)
+          if (window.Promise && jobs.length) Promise.all(jobs).then(reload, reload)
+          else reload()
+        }
+        var timer = setInterval(function () {
+          if (!rootEmpty()) {
+            mounted = true
+            return
+          }
+          var waited = Date.now() - started
+          // 挂载后又变空 = 渲染崩溃；从没挂载且等够久/已有加载错误 = 启动失败
+          if ((mounted && waited > 3000) || waited > 20000 || (errors.length && waited > 8000)) {
+            clearInterval(timer)
+            heal(false)
+          }
+        }, 2000)
+        setTimeout(function () {
+          clearInterval(timer)
+        }, 5 * 60 * 1000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
