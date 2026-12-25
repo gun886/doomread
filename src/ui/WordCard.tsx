@@ -18,11 +18,13 @@ export interface WordTap {
 export function WordCard({
   tap,
   translateEmail,
+  deepseekKey = '',
   onReadFromHere,
   onClose,
 }: {
   tap: WordTap
   translateEmail: string
+  deepseekKey?: string
   onReadFromHere?: (offset: number) => void
   onClose: () => void
 }) {
@@ -33,7 +35,7 @@ export function WordCard({
 
   useEffect(() => {
     let alive = true
-    lookupWord(tap.word, translateEmail).then((d) => alive && setDict(d))
+    lookupWord(tap.word, translateEmail, deepseekKey).then((d) => alive && setDict(d))
     return () => {
       alive = false
     }

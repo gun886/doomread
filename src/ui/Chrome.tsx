@@ -206,14 +206,29 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           </div>
           <p className="settings-hint">{t('bilingualHint')}</p>
           {settings.bilingual && (
-            <input
-              className="text-input"
-              type="email"
-              value={settings.translateEmail}
-              onChange={(e) => update({ translateEmail: e.target.value })}
-              placeholder={t('translateEmail')}
-              aria-label={t('translateEmail')}
-            />
+            <>
+              <input
+                className="text-input"
+                type="password"
+                value={settings.deepseekKey}
+                onChange={(e) => update({ deepseekKey: e.target.value.trim() })}
+                placeholder={t('deepseekKey')}
+                aria-label={t('deepseekKey')}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              <p className="settings-hint">{t('deepseekHint')}</p>
+              <input
+                className="text-input"
+                type="email"
+                value={settings.translateEmail}
+                onChange={(e) => update({ translateEmail: e.target.value })}
+                placeholder={t('translateEmail')}
+                aria-label={t('translateEmail')}
+              />
+            </>
           )}
         </div>
         <Suspense fallback={null}>

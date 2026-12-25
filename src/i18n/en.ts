@@ -45,6 +45,8 @@ export const en: Record<MessageKey, Msg> = {
   bilingualOff: 'Off',
   bilingualHint: 'A Chinese translation post follows each English fragment; generated online once, then stored locally for offline reading',
   translateEmail: 'Translation quota email (optional)',
+  deepseekKey: 'DeepSeek API key (optional)',
+  deepseekHint: 'With a key, AI translation is used first for best quality. The key stays in this device’s local storage only — never uploaded or backed up. Without one, free translation is used. Enter it once on phone and once on BOOX.',
   translation: 'Translation',
   translating: 'Translating…',
   translationFailed: 'Translation unavailable (offline, or today’s free quota is used up)',

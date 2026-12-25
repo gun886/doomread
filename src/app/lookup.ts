@@ -56,7 +56,7 @@ function dictCache(): Record<string, DictResult> {
 
 /** 查词义/音标：dictionaryapi.dev（音标+英文释义+发音音频）+ 现有翻译服务译中文。
  *  失败返回空对象，不抛错、不卡阅读；成功结果缓存本机。 */
-export async function lookupWord(word: string, translateEmail = ''): Promise<DictResult> {
+export async function lookupWord(word: string, translateEmail = '', deepseekKey = ''): Promise<DictResult> {
   const key = word.toLowerCase()
   const cached = dictCache()[key]
   if (cached?.meaning) return cached
@@ -79,7 +79,7 @@ export async function lookupWord(word: string, translateEmail = ''): Promise<Dic
           .filter(Boolean)
         if (defs.length) {
           try {
-            out.meaning = await translateChunk(defs.join('; '), translateEmail)
+            out.meaning = await translateChunk(defs.join('; '), { email: translateEmail, deepseekKey })
           } catch {
             out.meaning = defs.join('; ')
           }
@@ -91,7 +91,7 @@ export async function lookupWord(word: string, translateEmail = ''): Promise<Dic
   }
   if (!out.meaning) {
     try {
-      const zh = await translateChunk(word, translateEmail)
+      const zh = await translateChunk(word, { email: translateEmail, deepseekKey })
       if (zh && zh.toLowerCase() !== key) out.meaning = zh
     } catch {
       // 保持空，存词时先存出处，联网后补

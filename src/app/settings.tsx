@@ -21,6 +21,8 @@ export interface Settings {
   bilingual: boolean
   /** MyMemory 额度邮箱（可选，提高每日免费翻译额度）；只存本地 */
   translateEmail: string
+  /** DeepSeek API key（可选，填了优先走 AI 翻译）；只存本机 localStorage，不进备份/同步 */
+  deepseekKey: string
   /** 听读语速倍率 */
   speechRate: number
   /** 正文字号（px） */
@@ -44,7 +46,7 @@ export function clampFontSize(n: unknown): number {
   return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, v))
 }
 
-const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '', speechRate: 1, fontSize: 15 }
+const DEFAULTS: Settings = { limit: 280, theme: 'system', skin: 'threads', nickname: '', lang: 'auto', bilingual: true, translateEmail: '', deepseekKey: '', speechRate: 1, fontSize: 15 }
 const KEY = 'doomread:settings'
 
 function load(): Settings {

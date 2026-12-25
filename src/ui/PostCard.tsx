@@ -54,7 +54,7 @@ interface Props {
 export function PostCard({ post, postIndex, blockById, threadLine, onOpen, footer, linkProfile, bilingual = true }: Props) {
   const { lb, records, jumpTo, startQuote, quote, compose } = useReader()
   const { add, remove } = useUserData()
-  const [{ skin, bilingual: bilingualOn, translateEmail, speechRate }, updateSettings] = useSettings()
+  const [{ skin, bilingual: bilingualOn, translateEmail, deepseekKey, speechRate }, updateSettings] = useSettings()
   const toast = useToast()
   const t = useT()
   const [menu, setMenu] = useState(false)
@@ -404,13 +404,14 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
         </div>
       </article>
       {bilingual && bilingualOn && !selecting && (
-        <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} onOpen={onOpen} />
+        <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} deepseekKey={deepseekKey} onOpen={onOpen} />
       )}
       {wordTap && (
         <Suspense fallback={null}>
           <WordCard
           tap={wordTap}
           translateEmail={translateEmail}
+          deepseekKey={deepseekKey}
           onReadFromHere={canListen ? (offset) => startSpeech(postId, doc, offset, speechRate) : undefined}
             onClose={() => setWordTap(null)}
           />
@@ -426,12 +427,14 @@ function TranslationPost({
   blockById,
   title,
   email,
+  deepseekKey,
   onOpen,
 }: {
   post: Post
   blockById: Map<string, Block>
   title?: Block
   email: string
+  deepseekKey: string
   onOpen?: () => void
 }) {
   const { lb } = useReader()
@@ -458,14 +461,14 @@ function TranslationPost({
   useEffect(() => {
     if (!show || !near) return
     let alive = true
-    getTranslation(lb.book.id, source, email).then(
+    getTranslation(lb.book.id, source, { email, deepseekKey }).then(
       (text) => alive && setState({ kind: 'done', text }),
       () => alive && setState({ kind: 'error' }),
     )
     return () => {
       alive = false
     }
-    // email 只影响新生成时的额度，不因改邮箱重译
+    // email/key 只影响新生成译文时走哪个引擎，不因改设置重译已缓存的
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, near, source, lb.book.id, attempt])
 

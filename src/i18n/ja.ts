@@ -42,6 +42,8 @@ export const ja: Record<MessageKey, Msg> = {
   bilingualOff: 'オフ',
   bilingualHint: '英語の断片の後に中国語訳が続きます。オンラインで一度生成すればローカルに保存され、オフラインでも読めます',
   translateEmail: '翻訳枠用メール（任意）',
+  deepseekKey: 'DeepSeek API key（任意）',
+  deepseekHint: '入力すると AI 翻訳を優先します。key はこの端末のローカル保存のみで、アップロードやバックアップには含まれません。未入力なら無料翻訳を使います。スマホと BOOX に一度ずつ入力してください。',
   translation: '訳文',
   translating: '翻訳中…',
   translationFailed: '訳文を生成できませんでした（オフライン、または本日の無料枠終了）',
