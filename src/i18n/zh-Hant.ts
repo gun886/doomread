@@ -41,6 +41,8 @@ export const zhHant: Record<MessageKey, Msg> = {
   bilingualOn: '開',
   bilingualOff: '關',
   bilingualHint: '英文片段後緊跟中文譯文；聯網生成一次後存在本地，離線也能讀',
+  pageTurner: '藍牙翻頁器',
+  pageTurnerHint: '配對後直接按翻頁鍵即可上下翻頁；若按鍵變成調音量，把翻頁器切到方向鍵/翻頁鍵模式',
   translateEmail: '翻譯額度信箱（可選）',
   deepseekKey: 'DeepSeek API key（可選）',
   deepseekHint: '填了優先走 AI 翻譯，品質最好；key 只存在這台設備本地，不上傳、不進備份。沒填自動走免費翻譯。手機和文石各填一次。',

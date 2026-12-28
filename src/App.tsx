@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { LibraryProvider } from './app/library'
+import { usePageTurner } from './app/pageTurner'
 import { useRoute } from './app/router'
 import { SettingsProvider, useSettings } from './app/settings'
 import { UserDataProvider } from './app/userdata'
@@ -10,6 +11,7 @@ import { ToastProvider } from './ui/toast'
 import { UpdatePrompt } from './ui/UpdatePrompt'
 
 function Routes() {
+  usePageTurner() // 蓝牙翻页器/键盘翻页键，全局生效
   const route = useRoute()
   switch (route.page) {
     case 'home':
