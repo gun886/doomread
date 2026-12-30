@@ -13,11 +13,6 @@ html {
   background: var(--bg);
   color: var(--text);
   -webkit-text-size-adjust: 100%;
-  /* 蓝牙翻页器固件三模拟划屏幅度大，一次窜好几段：温和吸附到卡片开头。
-     proximity 而非 mandatory——卡片常高于视口，mandatory 会把长卡片卡住；
-     正常慢滑不触发，不影响手机手滑。scroll-padding 避开 56px sticky 顶栏。 */
-  scroll-snap-type: y proximity;
-  scroll-padding-top: 56px;
 }
 
 body {
@@ -221,12 +216,6 @@ button:disabled {
   width: var(--feed-width);
   max-width: 100%;
   min-width: 0;
-}
-
-/* 吸附目标：feed 页的卡片本身；章节阅读页虚拟列表里包卡片的绝对定位 wrapper */
-.feed > .post,
-.thread > div {
-  scroll-snap-align: start;
 }
 
 .sidebar {
