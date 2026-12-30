@@ -44,8 +44,6 @@ export const en: Record<MessageKey, Msg> = {
   bilingualOn: 'On',
   bilingualOff: 'Off',
   bilingualHint: 'A Chinese translation post follows each English fragment; generated online once, then stored locally for offline reading',
-  pageTurner: 'Bluetooth page turner',
-  pageTurnerHint: 'Pair it and press its buttons to page up/down; if the buttons change volume instead, switch the turner to arrow-key/page-key mode',
   translateEmail: 'Translation quota email (optional)',
   deepseekKey: 'DeepSeek API key (optional)',
   deepseekHint: 'With a key, AI translation is used first for best quality. The key stays in this device’s local storage only — never uploaded or backed up. Without one, free translation is used. Enter it once on phone and once on BOOX.',

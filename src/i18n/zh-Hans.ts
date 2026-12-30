@@ -45,8 +45,6 @@ export const zhHans = {
   bilingualOn: '开',
   bilingualOff: '关',
   bilingualHint: '英文片段后紧跟中文译文；联网生成一次后存在本地，离线也能读',
-  pageTurner: '蓝牙翻页器',
-  pageTurnerHint: '配对后直接按翻页键即可上下翻页；若按键变成调音量，把翻页器切到方向键/翻页键模式',
   translateEmail: '翻译额度邮箱（可选）',
   deepseekKey: 'DeepSeek API key（可选）',
   deepseekHint: '填了优先走 AI 翻译，质量最好；key 只存在这台设备本地，不上传、不进备份。没填自动走免费翻译。手机和文石各填一次。',

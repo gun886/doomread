@@ -231,10 +231,6 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             </>
           )}
         </div>
-        <div className="settings-row">
-          <div className="settings-label">{t('pageTurner')}</div>
-          <p className="settings-hint">{t('pageTurnerHint')}</p>
-        </div>
         <Suspense fallback={null}>
           <VocabSyncRow />
         </Suspense>

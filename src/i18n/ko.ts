@@ -41,8 +41,6 @@ export const ko: Record<MessageKey, Msg> = {
   bilingualOn: '켜기',
   bilingualOff: '끄기',
   bilingualHint: '영어 조각 뒤에 중국어 번역이 이어집니다. 온라인에서 한 번 생성하면 로컬에 저장되어 오프라인에서도 읽을 수 있습니다',
-  pageTurner: '블루투스 페이지 터너',
-  pageTurnerHint: '페어링 후 버튼으로 위아래 페이지를 넘길 수 있습니다. 볼륨이 바뀌면 방향키/페이지키 모드로 전환하세요',
   translateEmail: '번역 한도 이메일 (선택)',
   deepseekKey: 'DeepSeek API key (선택)',
   deepseekHint: '입력하면 AI 번역을 우선 사용합니다. key는 이 기기의 로컬 저장소에만 보관되며 업로드나 백업에 포함되지 않습니다. 없으면 무료 번역을 사용합니다. 휴대폰과 BOOX에 한 번씩 입력하세요.',
