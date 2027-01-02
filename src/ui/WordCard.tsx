@@ -62,7 +62,13 @@ export function WordCard({
   }, [tap.word])
 
   const save = async () => {
-    const { addVocab, syncVocab } = await import('../app/vocab')
+    let addVocab, syncVocab
+    try {
+      ;({ addVocab, syncVocab } = await import('../app/vocab'))
+    } catch {
+      toast(t('vocabPhraseFailed'))
+      return
+    }
     const added = addVocab({
       word: tap.word,
       meaning: dict?.meaning,

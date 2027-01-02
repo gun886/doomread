@@ -6,6 +6,7 @@ import type { Block, Mark } from '../core/types'
 import { t } from '../i18n'
 import { useSettings } from '../app/settings'
 import { hasLatin, splitBionic } from '../app/bionic'
+import { offsetFromTextNodes } from '../app/caretOffset'
 
 /** 块内的高亮区间 */
 export interface LocalHighlight {
@@ -159,19 +160,9 @@ export function domPointToBlock(node: Node, offset: number): [string, number] | 
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest('[data-skip]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   })
-  let count = 0
-  if (node.nodeType === Node.TEXT_NODE) {
-    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-      if (t === node) return [blockEl.dataset.block!, base + count + offset]
-      count += t.textContent?.length ?? 0
-    }
-    return undefined
-  }
-  // 元素节点：offset 是子节点序号
-  const stop = node.childNodes[offset]
-  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-    if (stop && (stop === t || stop.contains(t) || stop.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)) break
-    count += t.textContent?.length ?? 0
-  }
-  return [blockEl.dataset.block!, base + count]
+  const textNodes: Node[] = []
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) textNodes.push(t)
+  if (node.nodeType === Node.TEXT_NODE && !textNodes.includes(node)) return undefined
+  // 元素节点（仿生 <b> 边界等）也要按文档顺序数，见 caretOffset.ts
+  return [blockEl.dataset.block!, base + offsetFromTextNodes(textNodes, node, offset)]
 }

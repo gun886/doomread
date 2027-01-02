@@ -115,6 +115,7 @@ export const ko: Record<MessageKey, Msg> = {
   speechResume: '읽기 계속',
   speechStop: '읽기 중지',
   speechRate: '읽기 속도',
+  vocabLookup: '사전',
   vocabSave: '단어 저장',
   vocabSaved: '단어장에 저장했어요',
   vocabAlready: '이미 저장한 단어예요',

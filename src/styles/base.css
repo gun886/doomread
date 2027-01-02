@@ -540,6 +540,7 @@ button:disabled {
   display: flex;
   align-items: stretch;
   gap: 4px;
+  width: min(560px, calc(100vw - 12px));
   transform: translateX(-50%);
   padding: 6px;
   border: 1px solid var(--divider);
@@ -549,9 +550,11 @@ button:disabled {
 }
 
 .sel-toolbar button {
-  min-width: 64px;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 48px;
-  padding: 12px 14px;
+  padding: 12px 6px;
+  white-space: nowrap;
   border-radius: 10px;
   color: var(--bg);
   font-size: 15px;
@@ -569,8 +572,8 @@ button:disabled {
 }
 
 .sel-toolbar .sel-toolbar-close {
-  min-width: 48px;
-  padding: 12px 10px;
+  flex: 0 0 40px;
+  padding: 12px 6px;
   font-size: 18px;
   font-weight: 400;
   opacity: 0.8;

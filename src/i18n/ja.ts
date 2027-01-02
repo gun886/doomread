@@ -115,6 +115,7 @@ export const ja: Record<MessageKey, Msg> = {
   speechResume: '読み上げを再開',
   speechStop: '読み上げを停止',
   speechRate: '読み上げ速度',
+  vocabLookup: '辞書',
   vocabSave: '単語を保存',
   vocabSaved: '単語帳に保存しました',
   vocabAlready: '保存済みです',

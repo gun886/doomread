@@ -115,6 +115,7 @@ export const zhHant: Record<MessageKey, Msg> = {
   speechResume: '繼續朗讀',
   speechStop: '停止朗讀',
   speechRate: '朗讀語速',
+  vocabLookup: '查詞',
   vocabSave: '存生詞',
   vocabSaved: '已存入生詞本',
   vocabAlready: '這個詞已經存過了',

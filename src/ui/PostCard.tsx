@@ -1,6 +1,6 @@
 // 帖子卡片，三种皮肤共用结构，样式由 CSS 区分。见 spec“帖子元数据槽位”“用户数据与锚定”“UI 设计规范”。
 
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { href } from '../app/router'
 import { useSettings, type Skin } from '../app/settings'
 import { useUserData } from '../app/userdata'
@@ -30,10 +30,11 @@ import { PostBody } from './PostBody'
 import { useReader } from './reader'
 import { domPointToBlock, RichText, trimRange, type LocalHighlight, type LocalMarker } from './RichText'
 import { useToast } from './toast'
-import type { WordTap } from './WordCard'
+import { WordCard, type WordTap } from './WordCard'
+import { extractWord, sentenceAround } from '../app/lookup'
 
-// 点词卡：手机存生词，文石只查释义；生词同步代码文石不加载
-const WordCard = lazy(() => import('./WordCard').then((m) => ({ default: m.WordCard })))
+// 点词卡静态打包进主包：以前懒加载 chunk，部署换哈希后旧页面点词会
+// 静默加载失败、词卡不弹。生词同步代码仍在存词时才动态加载。
 
 interface Props {
   post: Post
@@ -224,23 +225,40 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
       return
     }
     const sel = window.getSelection()
-    if (sel && !sel.isCollapsed && sel.toString().trim()) return
-    const at = clickBlockPoint(e)
-    const block = at && blockById.get(at[0])
-    if (block && at && /[A-Za-z]/.test(block.text[Math.min(at[1], block.text.length - 1)] ?? '')) {
-      const offset = at[1]
-      const speechOffset = canListen ? clickTextOffset(e, doc) : undefined
-      void import('../app/lookup').then(({ extractWord, sentenceAround }) => {
-        const found = extractWord(block.text, offset)
-        if (found) {
+    if (sel && !sel.isCollapsed && sel.toString().trim()) {
+      // 选中单个英文词再点它：直接弹词卡（长按选词是常见查词手势）；
+      // 选中短语/整句则保住选区，交给底部工具栏高亮/批注/解析/存短语。
+      const picked = sel.toString().trim()
+      const anchor = sel.anchorNode
+      if (/^[A-Za-z][A-Za-z'’\-]*$/.test(picked) && anchor && (e.currentTarget as Element).contains(anchor)) {
+        const at = domPointToBlock(anchor, sel.anchorOffset)
+        const block = at && blockById.get(at[0])
+        const found = block && at ? extractWord(block.text, at[1]) : undefined
+        if (block && found && found.word.toLowerCase() === picked.toLowerCase()) {
+          sel.removeAllRanges()
           setWordTap({
             word: found.word,
             sentence: sentenceAround(block.text, found.start, found.end),
             bookTitle: lb.book.meta.title,
-            speechOffset,
+            speechOffset: canListen ? clickTextOffset(e, doc) : undefined,
           })
+          return
         }
-      })
+      }
+      return
+    }
+    const at = clickBlockPoint(e)
+    const block = at && blockById.get(at[0])
+    if (block && at && /[A-Za-z]/.test(block.text[Math.min(at[1], block.text.length - 1)] ?? '')) {
+      const found = extractWord(block.text, at[1])
+      if (found) {
+        setWordTap({
+          word: found.word,
+          sentence: sentenceAround(block.text, found.start, found.end),
+          bookTitle: lb.book.meta.title,
+          speechOffset: canListen ? clickTextOffset(e, doc) : undefined,
+        })
+      }
       return
     }
     if (!canListen) {
@@ -407,15 +425,13 @@ export function PostCard({ post, postIndex, blockById, threadLine, onOpen, foote
         <TranslationPost post={post} blockById={blockById} title={title} email={translateEmail} deepseekKey={deepseekKey} onOpen={onOpen} />
       )}
       {wordTap && (
-        <Suspense fallback={null}>
-          <WordCard
+        <WordCard
           tap={wordTap}
           translateEmail={translateEmail}
           deepseekKey={deepseekKey}
           onReadFromHere={canListen ? (offset) => startSpeech(postId, doc, offset, speechRate) : undefined}
-            onClose={() => setWordTap(null)}
-          />
-        </Suspense>
+          onClose={() => setWordTap(null)}
+        />
       )}
     </>
   )

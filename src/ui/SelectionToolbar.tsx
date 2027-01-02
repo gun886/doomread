@@ -11,6 +11,8 @@ import { CloseIcon } from './icons'
 import { useReader } from './reader'
 import { domPointToBlock } from './RichText'
 import { useToast } from './toast'
+import { WordCard, type WordTap } from './WordCard'
+import { sentenceAround } from '../app/lookup'
 
 interface Sel {
   start: number
@@ -26,6 +28,8 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
   const [savingPhrase, setSavingPhrase] = useState(false)
   const [sel, setSel] = useState<Sel | null>(null)
   // 长难句分析面板：打开时工具栏让位，面板是底部抽屉，和批注编辑器不同时出现
+  // 选中单个英文词时工具栏带「查词」，点开就是原来的点词小卡
+  const [wordTap, setWordTap] = useState<WordTap | null>(null)
   const [panel, setPanel] = useState<{
     text: string
     state: 'loading' | 'done' | 'nokey' | 'error'
@@ -129,6 +133,17 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
     }
   }
 
+  if (wordTap) {
+    return (
+      <WordCard
+        tap={wordTap}
+        translateEmail={translateEmail}
+        deepseekKey={deepseekKey}
+        onClose={() => setWordTap(null)}
+      />
+    )
+  }
+
   if (panel) {
     return (
       <div className="wordcard-backdrop" onClick={() => setPanel(null)}>
@@ -199,6 +214,18 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
       >
         {t('aiAnalyze')}
       </button>
+      {/^[A-Za-z][A-Za-z'’\-]*$/.test(lb.index.text.slice(sel.start, sel.end).trim()) && (
+        <button
+          onClick={() => {
+            const word = lb.index.text.slice(sel.start, sel.end).trim()
+            const sentence = sentenceAround(lb.index.text, sel.start, sel.end)
+            done()
+            setWordTap({ word, sentence, bookTitle: lb.book.meta.title })
+          }}
+        >
+          {t('vocabLookup')}
+        </button>
+      )}
       <button disabled={savingPhrase} onClick={() => void runSavePhrase(sel.start, sel.end)}>
         {savingPhrase ? t('vocabSavingPhrase') : t('vocabSavePhrase')}
       </button>

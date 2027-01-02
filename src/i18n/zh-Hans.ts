@@ -122,6 +122,7 @@ export const zhHans = {
   speechResume: '继续朗读',
   speechStop: '停止朗读',
   speechRate: '朗读语速',
+  vocabLookup: '查词',
   vocabSave: '存生词',
   vocabSaved: '已存入生词本',
   vocabAlready: '这个词已经存过了',

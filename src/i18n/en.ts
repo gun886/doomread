@@ -119,6 +119,7 @@ export const en: Record<MessageKey, Msg> = {
   speechResume: 'Resume reading',
   speechStop: 'Stop reading',
   speechRate: 'Reading speed',
+  vocabLookup: 'Define',
   vocabSave: 'Save word',
   vocabSaved: 'Saved to vocabulary',
   vocabAlready: 'Already saved',
