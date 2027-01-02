@@ -121,35 +121,57 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
 
 // ---------- 各引擎 ----------
 
+/** DeepSeek 对话通道（翻译、语境解析、长难句分析共用同一套超时/冷却）。
+ *  respectCooldown=true 时冷却期内直接抛错、不发请求（解析类功能用，
+ *  免得 key 无效时每次点击都干等）；翻译走 translateChunk 的引擎兜底，
+ *  由那边统一管理冷却，传 false。失败时按翻译同样的规则写入冷却：
+ *  key 无效/余额不足（401/402）冷却 10 分钟，其他失败 1 分钟。 */
+export async function deepseekChat(
+  system: string,
+  user: string,
+  apiKey: string,
+  respectCooldown = true,
+): Promise<string> {
+  if (respectCooldown && inCooldown('deepseek')) throw new EngineError('deepseek cooling down')
+  try {
+    const res = await fetchWithTimeout(
+      'https://api.deepseek.com/chat/completions',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          temperature: 0.3,
+          stream: false,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+        }),
+      },
+      60_000,
+    )
+    if (!res.ok) throw new EngineError('deepseek unavailable', res.status)
+    const data = (await res.json().catch(() => null)) as {
+      choices?: { message?: { content?: string } }[]
+    } | null
+    const out = data?.choices?.[0]?.message?.content?.trim()
+    if (!out) throw new EngineError('deepseek empty')
+    return out
+  } catch (e) {
+    const status = e instanceof EngineError ? e.status : undefined
+    coolDown('deepseek', status === 401 || status === 402 ? 10 * 60_000 : 60_000)
+    throw e
+  }
+}
+
 async function viaDeepSeek(chunk: string, apiKey: string): Promise<string> {
-  const res = await fetchWithTimeout(
-    'https://api.deepseek.com/chat/completions',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        temperature: 0.3,
-        stream: false,
-        messages: [
-          {
-            role: 'system',
-            content:
-              '你是一位专业的文学翻译，把用户给的英文译成简体中文。译文要自然流畅、符合中文阅读习惯，人名地名译法前后一致；保留原文的段落划分（段与段之间空一行）。只输出译文本身，不要解释、不要加引号或标题。',
-          },
-          { role: 'user', content: chunk },
-        ],
-      }),
-    },
-    60_000,
+  return deepseekChat(
+    '你是一位专业的文学翻译，把用户给的英文译成简体中文。译文要自然流畅、符合中文阅读习惯，人名地名译法前后一致；保留原文的段落划分（段与段之间空一行）。只输出译文本身，不要解释、不要加引号或标题。',
+    chunk,
+    apiKey,
+    false,
   )
-  if (!res.ok) throw new EngineError('deepseek unavailable', res.status)
-  const data = (await res.json().catch(() => null)) as {
-    choices?: { message?: { content?: string } }[]
-  } | null
-  const out = data?.choices?.[0]?.message?.content?.trim()
-  if (!out) throw new EngineError('deepseek empty')
-  return out
 }
 
 async function viaVolcano(chunk: string): Promise<string> {

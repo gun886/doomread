@@ -1147,3 +1147,18 @@ html.low-perf .wordcard {
 html.low-perf .wordcard-backdrop {
   background: transparent;
 }
+
+/* AI 语境解析 / 长难句分析：纯文本展示，无动画，墨水屏可读 */
+.wordcard-explain {
+  font-size: var(--body-font-size, 15px);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  margin: 10px 0;
+}
+.analyze-panel {
+  max-height: 80vh;
+}
+.analyze-title {
+  font-size: 17px;
+  font-weight: 700;
+}

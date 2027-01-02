@@ -4,8 +4,10 @@
 // 原生菜单各占一处，可以同时用；位置在引用栏（quote-bar）上方叠放。
 
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useSettings } from '../app/settings'
 import { useUserData } from '../app/userdata'
 import { useT } from '../i18n'
+import { CloseIcon } from './icons'
 import { useReader } from './reader'
 import { domPointToBlock } from './RichText'
 
@@ -17,8 +19,15 @@ interface Sel {
 export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null> }) {
   const { lb, compose } = useReader()
   const { add } = useUserData()
+  const [{ deepseekKey }] = useSettings()
   const t = useT()
   const [sel, setSel] = useState<Sel | null>(null)
+  // 长难句分析面板：打开时工具栏让位，面板是底部抽屉，和批注编辑器不同时出现
+  const [panel, setPanel] = useState<{
+    text: string
+    state: 'loading' | 'done' | 'nokey' | 'error'
+    result?: string
+  } | null>(null)
   // 正在点工具栏按钮的时刻：点按会让选区先塌陷、触发 selectionchange，
   // 若立刻把 sel 清掉，慢设备（文石）上 click 还没到按钮就先卸载了。
   // 这段窗口内忽略“选区没了”的清空，动作本身用已存好的 start/end。
@@ -59,7 +68,6 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
     }
   }, [lb, root])
 
-  if (!sel) return null
   const done = () => {
     actingAt.current = 0
     window.getSelection()?.removeAllRanges()
@@ -69,6 +77,54 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
     actingAt.current = Date.now()
     e.preventDefault()
   }
+  const runAnalyze = async (text: string) => {
+    if (!deepseekKey.trim()) {
+      setPanel({ text, state: 'nokey' })
+      return
+    }
+    setPanel({ text, state: 'loading' })
+    try {
+      const { analyzeSentence } = await import('../app/analyze')
+      const result = await analyzeSentence(text, deepseekKey)
+      setPanel({ text, state: 'done', result })
+    } catch (e) {
+      setPanel({ text, state: e instanceof Error && e.name === 'NoDeepSeekKeyError' ? 'nokey' : 'error' })
+    }
+  }
+
+  if (panel) {
+    return (
+      <div className="wordcard-backdrop" onClick={() => setPanel(null)}>
+        <div
+          className="wordcard analyze-panel"
+          role="dialog"
+          aria-label={t('aiSentenceTitle')}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="wordcard-head">
+            <span className="analyze-title">{t('aiSentenceTitle')}</span>
+            <button className="icon-btn wordcard-close" onClick={() => setPanel(null)} aria-label={t('close')}>
+              <CloseIcon />
+            </button>
+          </div>
+          <p className="wordcard-sentence">{panel.text}</p>
+          {panel.state === 'loading' && <p className="wordcard-explain">{t('aiAnalyzing')}</p>}
+          {panel.state === 'done' && <p className="wordcard-explain">{panel.result}</p>}
+          {panel.state === 'nokey' && <p className="wordcard-explain">{t('aiNoKey')}</p>}
+          {panel.state === 'error' && (
+            <p className="wordcard-explain">
+              {t('aiFailed')}{' '}
+              <button className="chip" onClick={() => void runAnalyze(panel.text)}>
+                {t('aiRetry')}
+              </button>
+            </p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (!sel) return null
   return (
     <div
       className="sel-toolbar"
@@ -96,6 +152,15 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
         }}
       >
         {t('actNote')}
+      </button>
+      <button
+        onClick={() => {
+          const text = lb.index.text.slice(sel.start, sel.end).replace(/\s+/g, ' ').trim()
+          done()
+          if (text) void runAnalyze(text)
+        }}
+      >
+        {t('aiAnalyze')}
       </button>
       <button className="sel-toolbar-close" aria-label={t('cancel')} onClick={done}>
         ×

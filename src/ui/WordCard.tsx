@@ -32,6 +32,25 @@ export function WordCard({
   const toast = useToast()
   const [dict, setDict] = useState<DictResult | null>(null)
   const [saved, setSaved] = useState(false)
+  // 语境解析：点按钮才调 DeepSeek，避免每次点词都花 API 费用
+  const [explain, setExplain] = useState<{ state: 'idle' | 'loading' | 'done' | 'nokey' | 'error'; text?: string }>({
+    state: 'idle',
+  })
+
+  const runExplain = async () => {
+    if (!deepseekKey.trim()) {
+      setExplain({ state: 'nokey' })
+      return
+    }
+    setExplain({ state: 'loading' })
+    try {
+      const { explainWordInContext } = await import('../app/analyze')
+      const text = await explainWordInContext(tap.word, tap.sentence, deepseekKey)
+      setExplain({ state: 'done', text })
+    } catch (e) {
+      setExplain({ state: e instanceof Error && e.name === 'NoDeepSeekKeyError' ? 'nokey' : 'error' })
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -78,9 +97,23 @@ export function WordCard({
           {dict === null ? t('vocabLookingUp') : dict.meaning || t('vocabNoMeaning')}
         </p>
         {tap.sentence && <p className="wordcard-sentence">{tap.sentence}</p>}
+        {explain.state === 'loading' && <p className="wordcard-explain">{t('aiAnalyzing')}</p>}
+        {explain.state === 'done' && <p className="wordcard-explain">{explain.text}</p>}
+        {explain.state === 'nokey' && <p className="wordcard-explain">{t('aiNoKey')}</p>}
+        {explain.state === 'error' && (
+          <p className="wordcard-explain">
+            {t('aiFailed')}{' '}
+            <button className="chip" onClick={() => void runExplain()}>
+              {t('aiRetry')}
+            </button>
+          </p>
+        )}
         <div className="wordcard-actions">
           <button className="chip active" onClick={() => void save()} disabled={saved}>
             {saved ? t('vocabSaved') : t('vocabSave')}
+          </button>
+          <button className="chip" onClick={() => void runExplain()} disabled={explain.state === 'loading'}>
+            {t('aiExplain')}
           </button>
           {onReadFromHere && tap.speechOffset !== undefined && (
             <>
