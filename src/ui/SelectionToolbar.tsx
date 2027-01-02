@@ -10,6 +10,7 @@ import { useT } from '../i18n'
 import { CloseIcon } from './icons'
 import { useReader } from './reader'
 import { domPointToBlock } from './RichText'
+import { useToast } from './toast'
 
 interface Sel {
   start: number
@@ -19,8 +20,10 @@ interface Sel {
 export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null> }) {
   const { lb, compose } = useReader()
   const { add } = useUserData()
-  const [{ deepseekKey }] = useSettings()
+  const [{ deepseekKey, translateEmail }] = useSettings()
   const t = useT()
+  const toast = useToast()
+  const [savingPhrase, setSavingPhrase] = useState(false)
   const [sel, setSel] = useState<Sel | null>(null)
   // 长难句分析面板：打开时工具栏让位，面板是底部抽屉，和批注编辑器不同时出现
   const [panel, setPanel] = useState<{
@@ -89,6 +92,40 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
       setPanel({ text, state: 'done', result })
     } catch (e) {
       setPanel({ text, state: e instanceof Error && e.name === 'NoDeepSeekKeyError' ? 'nokey' : 'error' })
+    }
+  }
+
+  const runSavePhrase = async (start: number, end: number) => {
+    if (savingPhrase) return
+    setSavingPhrase(true)
+    try {
+      const { savePhrase } = await import('../app/phrase')
+      const r = await savePhrase({
+        raw: lb.index.text.slice(start, end),
+        fullText: lb.index.text,
+        start,
+        end,
+        bookTitle: lb.book.meta.title,
+        translateEmail,
+        deepseekKey,
+      })
+      if (r === 'saved') {
+        toast(t('vocabPhraseSaved'))
+        done()
+      } else if (r === 'already') {
+        toast(t('vocabPhraseAlready'))
+        done()
+      } else if (r === 'tooLong') {
+        toast(t('vocabPhraseTooLong')) // 保留选区，她可接着点解析/高亮
+      } else if (r === 'notEnglish' || r === 'empty') {
+        toast(t('vocabPhraseNotEnglish'))
+      } else {
+        toast(t('vocabPhraseFailed'))
+      }
+    } catch {
+      toast(t('vocabPhraseFailed'))
+    } finally {
+      setSavingPhrase(false)
     }
   }
 
@@ -161,6 +198,9 @@ export function SelectionToolbar({ root }: { root: RefObject<HTMLElement | null>
         }}
       >
         {t('aiAnalyze')}
+      </button>
+      <button disabled={savingPhrase} onClick={() => void runSavePhrase(sel.start, sel.end)}>
+        {savingPhrase ? t('vocabSavingPhrase') : t('vocabSavePhrase')}
       </button>
       <button className="sel-toolbar-close" aria-label={t('cancel')} onClick={done}>
         ×

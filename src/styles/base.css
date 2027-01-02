@@ -549,9 +549,9 @@ button:disabled {
 }
 
 .sel-toolbar button {
-  min-width: 76px;
+  min-width: 64px;
   min-height: 48px;
-  padding: 12px 22px;
+  padding: 12px 14px;
   border-radius: 10px;
   color: var(--bg);
   font-size: 15px;
@@ -562,6 +562,10 @@ button:disabled {
 
 .sel-toolbar button:active {
   opacity: 0.75;
+}
+
+.sel-toolbar button:disabled {
+  opacity: 0.55;
 }
 
 .sel-toolbar .sel-toolbar-close {
