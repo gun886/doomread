@@ -41,6 +41,8 @@ export const zhHant: Record<MessageKey, Msg> = {
   bilingualOn: '開',
   bilingualOff: '關',
   bilingualHint: '英文片段後緊跟中文譯文；聯網生成一次後存在本地，離線也能讀',
+  bionic: '仿生閱讀',
+  bionicHint: '英文單詞前半截標粗，眼睛抓詞頭讀；中文不受影響',
   translateEmail: '翻譯額度信箱（可選）',
   deepseekKey: 'DeepSeek API key（可選）',
   deepseekHint: '填了優先走 AI 翻譯，品質最好；key 只存在這台設備本地，不上傳、不進備份。沒填自動走免費翻譯。手機和文石各填一次。',

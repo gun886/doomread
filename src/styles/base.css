@@ -1072,6 +1072,11 @@ html .thread .kind-reply.post .post-title {
   line-height: calc(var(--body-font-size) * 1.55);
 }
 
+/* 仿生阅读：英文词头标粗（设置可关） */
+b.bionic {
+  font-weight: 700;
+}
+
 /* ---------- 点词小卡 ---------- */
 .wordcard-backdrop {
   position: fixed;

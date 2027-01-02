@@ -195,6 +195,18 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           <input className="text-input" value={settings.nickname} maxLength={20} onChange={(e) => update({ nickname: e.target.value })} placeholder={t('me')} />
         </div>
         <div className="settings-row">
+          <div className="settings-label">{t('bionic')}</div>
+          <div className="presets">
+            <button className={settings.bionic ? 'chip active' : 'chip'} aria-pressed={settings.bionic} onClick={() => update({ bionic: true })}>
+              {t('bilingualOn')}
+            </button>
+            <button className={!settings.bionic ? 'chip active' : 'chip'} aria-pressed={!settings.bionic} onClick={() => update({ bionic: false })}>
+              {t('bilingualOff')}
+            </button>
+          </div>
+          <p className="settings-hint">{t('bionicHint')}</p>
+        </div>
+        <div className="settings-row">
           <div className="settings-label">{t('bilingual')}</div>
           <div className="presets">
             <button className={settings.bilingual ? 'chip active' : 'chip'} aria-pressed={settings.bilingual} onClick={() => update({ bilingual: true })}>

@@ -4,6 +4,8 @@
 import type { ReactNode } from 'react'
 import type { Block, Mark } from '../core/types'
 import { t } from '../i18n'
+import { useSettings } from '../app/settings'
+import { hasLatin, splitBionic } from '../app/bionic'
 
 /** 块内的高亮区间 */
 export interface LocalHighlight {
@@ -30,6 +32,7 @@ interface Props {
 }
 
 export function RichText({ block, start, end, noteNumbers, highlights = [], markers = [] }: Props) {
+  const [settings] = useSettings()
   const { text, marks } = block
   const spans = marks.filter((m) => m.type !== 'noteref' && m.end > start && m.start < end)
   const refs = marks.filter((m) => m.type === 'noteref' && m.start >= start && m.start <= end)
@@ -67,8 +70,24 @@ export function RichText({ block, start, end, noteNumbers, highlights = [], mark
       )
     const next = points[i + 1]
     if (next === undefined || next === p) return
-    let node: ReactNode = text.slice(p, next)
-    for (const m of spans.filter((m) => m.start <= p && m.end >= next)) node = wrap(m, node, `${p}-${m.type}`)
+    const raw = text.slice(p, next)
+    const covering = spans.filter((m) => m.start <= p && m.end >= next)
+    // 仿生阅读：只在 data-o 片段内部拆分标粗，不增删字符，
+    // domPointToBlock 数文字长度换算偏移，拆分后仍逐字对应原文。
+    // 代码和链接不标粗，保持原样。
+    let node: ReactNode =
+      settings.bionic && hasLatin(raw) && !covering.some((m) => m.type === 'code' || m.type === 'link')
+        ? splitBionic(raw).map((piece, k) =>
+            piece.bold ? (
+              <b key={k} className="bionic">
+                {piece.text}
+              </b>
+            ) : (
+              piece.text
+            ),
+          )
+        : raw
+    for (const m of covering) node = wrap(m, node, `${p}-${m.type}`)
     const cls = [...new Set(hls.filter((h) => h.start <= p && h.end >= next).map((h) => h.cls))]
     if (cls.length) node = <mark className={cls.join(' ')}>{node}</mark>
     out.push(
